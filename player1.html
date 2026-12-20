@@ -1162,7 +1162,7 @@ async function cargarOrigen() {
         const canal = atob(getURL);
 
 const r = await fetch(
-    `https://chromecast.cvattv.com.ar/live/c${number}eds/${canal}/SA_Live_dash_cenc/${canal}.mpd`
+    `https://chromecast.cvattv.com.ar/ch/live/c${number}eds/${canal}/SA_Live_dash_cenc/${canal}.mpd`
 );
 
         const destino = r.url;
