@@ -350,17 +350,40 @@
                 const TOKEN_REGEX = /(https:\/\/.+?)(?=\/live)/;
                 const targetUrl = 'https://cdn.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd';
                 
-                // Método 1: Usar corsproxy.io para evitar bloqueo CORS en Vercel
+                // Cabeceras oficiales de Flow App para evitar bloqueo por Referer
+                const flowHeaders = {
+                    'Origin': 'https://portal.app.flow.com.ar',
+                    'Referer': 'https://portal.app.flow.com.ar/',
+                    'User-Agent': navigator.userAgent
+                };
+
+                // Método 1: Intento directo con cabeceras de Flow
+                try {
+                    const r = await fetch(targetUrl, { 
+                        method: 'HEAD', 
+                        redirect: 'follow',
+                        headers: flowHeaders
+                    });
+                    
+                    if (r.redirected || r.ok) {
+                        const match = r.url.match(TOKEN_REGEX);
+                        if (match) {
+                            const resultado = { base: match[0] };
+                            sessionStorage.setItem('srv_base', resultado.base);
+                            console.info('[origen] OK Directo:', resultado.base);
+                            return resultado;
+                        }
+                    }
+                } catch (e) { 
+                    console.warn('[origen] Directo falló:', e); 
+                }
+
+                // Método 2: Usar corsproxy.io como respaldo si el directo falla por CORS
                 try {
                     const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
                     const r = await fetch(proxyUrl, { method: 'HEAD', redirect: 'follow' });
                     
-                    // A veces el proxy devuelve la respuesta directa, otras veces sigue la redirección original
                     let finalUrl = r.url;
-                    if (r.redirected) {
-                        finalUrl = r.url;
-                    }
-                    
                     const match = finalUrl.match(TOKEN_REGEX);
                     if (match) {
                         const resultado = { base: match[0] };
@@ -371,19 +394,6 @@
                 } catch (e) { 
                     console.warn('[origen] Proxy falló:', e); 
                 }
-
-                // Método 2: Intento directo (por si el usuario tiene extensiones que desbloquean CORS)
-                try {
-                    const r = await fetch(targetUrl, { method: 'HEAD', redirect: 'follow' });
-                    if (r.redirected) {
-                        const match = r.url.match(TOKEN_REGEX);
-                        if (match) {
-                            const resultado = { base: match[0] };
-                            sessionStorage.setItem('srv_base', resultado.base);
-                            return resultado;
-                        }
-                    }
-                } catch (e) { console.warn('[origen] Directo falló'); }
 
                 return null;
             }
