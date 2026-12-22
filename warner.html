@@ -1,1 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>TV Directo - Warner HD</title>
+    <style>
+        body { margin: 0; background: #000; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        iframe { width: 100%; height: 100%; border: none; }
+        .aviso { color: white; font-family: sans-serif; text-align: center; position: absolute; z-index: 10; }
+    </style>
+</head>
+<body>
 
+    <div class="aviso" id="msg">
+        <h3>Iniciando Warner HD...</h3>
+        <p>Si se queda aquí, verifica que ModHeader esté activo.</p>
+    </div>
+
+    <script>
+        // DATOS FIJOS
+        const canal = "WarnerHD";
+        const ck = "IjZhMGViZWRmOWI4NDNlY2FhNjE1ZWVlZTUwOGUyMmVmIjoiMjUzMDFkMWRmY2ZmZjQ0MTk3M2U2N2FhYzRlYjBkNzI";
+        const headersEncoded = 'eyJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5hcHAuZmxvdy5jb20uYXIiLCJyZWZlcmVyIjoiaHR0cHM6Ly9wb3J0YWwuYXBwLmZsb3cuY29tLmFyLyJ9';
+        
+        // ID de la extensión (Chrome/Brave/Edge)
+        const extID = "opmeopcambhfimffbomjgemehjkbbmji";
+        
+        // Construimos la URL del MPD directamente. 
+        // NOTA: Usamos la ruta estándar. Si falla, es porque falta el token dinámico.
+        // Pero con ModHeader activo, la extensión debería poder manejar la autorización.
+        const mpdUrl = `https://chromecast.cvattv.com.ar/live/c6eds/${canal}/SA_Live_dash_cenc/${canal}.mpd`;
+
+        const playerBase = `chrome-extension://${extID}/pages/player.html`;
+        const finalSrc = `${playerBase}#${mpdUrl}?ck=${encodeURIComponent(ck)}&headers=${headersEncoded}`;
+
+        // Inyectar iframe
+        document.getElementById('msg').style.display = 'none';
+        const iframe = document.createElement('iframe');
+        iframe.src = finalSrc;
+        iframe.allow = "encrypted-media; autoplay";
+        document.body.appendChild(iframe);
+    </script>
+</body>
+</html>
