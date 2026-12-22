@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Player</title>
+    <link rel="stylesheet" href="https://boxicons.com/css/boxicons.min.css">
+    <script src="https://unpkg.com/videoplayer-extension@latest/index.min.js"></script>
+    <style>
+        body {
+            background-color: #000;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #player {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
+        #player iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+        
+        .alert-card{
+            position:fixed;
+            left:15px;
+            right:15px;
+            top:50%;
+            transform:translateY(-50%);
+            background:#111827;
+            color:#fff;
+            padding:25px 20px;
+            border-radius:18px;
+            text-align:center;
+            font-family:Arial,Helvetica,sans-serif;
+            box-shadow:0 10px 30px rgba(0,0,0,.35);
+            z-index:9999;
+        }
+        
+        .alert-card .boxicon{
+            font-size:55px;
+            color:#3b82f6;
+            margin-bottom:12px;
+            display:block;
+        }
+        
+        .alert-card h2{
+            margin:0 0 10px;
+            font-size:24px;
+        }
+        
+        .alert-card p{
+            margin:0;
+            font-size:15px;
+            line-height:1.5;
+            color:#cbd5e1;
+        }
+
+        #alerta-extension{
+            max-width:850px;
+            margin:15px auto;
+            background:linear-gradient(145deg,#111827,#1e293b);
+            border-radius:22px;
+            padding:25px;
+            color:#fff;
+            box-shadow:0 10px 35px rgba(0,0,0,.4);
+            border:1px solid rgba(255,255,255,.06);
+            position:relative;
+            overflow:hidden;
+            font-family:Arial,Helvetica,sans-serif;
+        }
+        
+        #alerta-extension::before{
+            content:'';
+            position:absolute;
+            width:220px;
+            height:220px;
+            background:#2563eb;
+            border-radius:50%;
+            filter:blur(120px);
+            top:-120px;
+            right:-120px;
+            opacity:.2;
+        }
+        
+        .top-area{
+            display:flex;
+            align-items:center;
+            gap:20px;
+            margin-bottom:20px;
+            position:relative;
+            z-index:2;
+        }
+        
+        .logo-box{
+            width:80px;
+            height:80px;
+            min-width:80px;
+            background:#fff;
+            border-radius:18px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+        
+        .logo-box img{
+            width:60%;
+        }
+        
+        .title-area h1{
+            margin:8px 0;
+            font-size:28px;
+            line-height:1.1;
+        }
+        
+        .title-area p{
+            margin:0;
+            color:#cbd5e1;
+            font-size:14px;
+        }
+        
+        .tag-live{
+            display:inline-block;
+            background:#2563eb;
+            padding:5px 12px;
+            border-radius:50px;
+            font-size:11px;
+            font-weight:bold;
+            letter-spacing:1px;
+        }
+        
+        .content-info{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:15px;
+            margin-bottom:20px;
+            position:relative;
+            z-index:2;
+        }
+        
+        .step-card{
+            background:rgba(255,255,255,.05);
+            border:1px solid rgba(255,255,255,.08);
+            border-radius:16px;
+            padding:15px;
+            display:flex;
+            gap:14px;
+            align-items:flex-start;
+        }
+        
+        .step-number{
+            width:38px;
+            height:38px;
+            min-width:38px;
+            border-radius:50%;
+            background:#2563eb;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:16px;
+            font-weight:bold;
+        }
+        
+        .step-card h3{
+            margin:0 0 5px;
+            font-size:16px;
+        }
+        
+        .step-card p{
+            margin:0;
+            color:#cbd5e1;
+            font-size:13px;
+            line-height:1.4;
+        }
+        
+        .bottom-area{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:20px;
+            flex-wrap:wrap;
+            position:relative;
+            z-index:2;
+        }
+        
+        .install-btn{
+            display:inline-block;
+            background:linear-gradient(135deg,#2563eb,#4f46e5);
+            color:#fff;
+            text-decoration:none;
+            padding:14px 28px;
+            border-radius:50px;
+            font-weight:bold;
+            font-size:14px;
+            letter-spacing:.5px;
+            transition:.3s;
+            white-space:nowrap;
+        }
+        
+        .install-btn:hover{
+            transform:translateY(-2px);
+        }
+        
+        .browser-image img{
+            width:270px;
+            max-width:100%;
+        }
+        
+        @media(max-width:700px){
+        
+            #alerta-extension{
+                padding:20px;
+            }
+        
+            .top-area{
+                flex-direction:column;
+                text-align:center;
+            }
+        
+            .content-info{
+                grid-template-columns:1fr;
+            }
+        
+            .title-area h1{
+                font-size:23px;
+            }
+        
+            .bottom-area{
+                flex-direction:column;
+            }
+        
+            .browser-image img{
+                width:140px;
+            }
+        
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="player" class="hidden"></div>
+
+    <div id="alerta-extension" class="hidden alert">
+
+        <div class="top-area">
+            <div class="logo-box">
+                <img src="https://lh3.googleusercontent.com/CpjFFK0vJQElr4Xo1TAzovP8tCzedGN0h5uzSthqCaRQXlDvU6kIrIc4QTm1sPrxlD29NWLqfT_srE6MK5j7Iy9wkg=s60">
+            </div>
+
+            <div class="title-area">
+                <span class="tag-live">EXTENSIÓN NECESARIA</span>
+                <h1>MPD • M3U8 • IPTV Player</h1>
+                <p>Instala la extensión para comenzar la reproducción del canal.</p>
+            </div>
+        </div>
+
+        <div class="content-info">
+            <div class="step-card">
+                <div class="step-number">1</div>
+
+                <div>
+                    <h3>Instalar extensión</h3>
+                    <p id="install-desc">Descarga el reproductor desde la tienda de tu navegador.</p>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">2</div>
+
+                <div>
+                    <h3>Recargar página</h3>
+                    <p>Una vez instalada la extensión, vuelve a cargar esta página.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-area">
+            <div class="buttons-area">
+                <a id="btn-install" target="_blank" class="install-btn" href="https://chromewebstore.google.com/detail/reproductor-mpdm3u8m3uepg/opmeopcambhfimffbomjgemehjkbbmji">
+                    INSTALAR EXTENSIÓN
+                </a>
+            </div>
+        
+            <div class="browser-image">
+                <img src="https://i.postimg.cc/gJqHRFDz/extension.png">
+            </div>
+        </div>
+
+    </div>
+</div>
+    <script type="text/javascript">
+        // Soporte universal para VideoPlayer (Firefox moz-extension y Chromium chrome-extension)
+        if (typeof window.VideoPlayer === 'undefined') {
+            class VideoPlayer {
+                #initialized = false;
+                #isInstalled = false;
+                #extensionUrl = false;
+
+                constructor(init) {
+                    if (init === 'init') {
+                        this.#initialized = true;
+                    } else {
+                        console.warn("Use: const videoplayer = await VideoPlayer.init();");
+                    }
+                }
+
+                static getInstallUrl() {
+                    const isFirefox = /firefox|fxios/i.test(navigator.userAgent);
+                    return isFirefox
+                        ? 'https://addons.mozilla.org/firefox/addon/videoplayer-mpd-m3u8-iptv-epg/'
+                        : 'https://chromewebstore.google.com/detail/reproductor-mpdm3u8m3uepg/opmeopcambhfimffbomjgemehjkbbmji';
+                }
+
+                static async init() {
+                    const videoplayer = new VideoPlayer('init');
+                    await videoplayer.checkExtension();
+                    return videoplayer;
+                }
+
+                async checkExtension() {
+                    if (!this.#isInitialized()) return;
+                    try {
+                        // En Firefox, la extensión intercepta peticiones *.mpd y redirige a moz-extension://{UUID}/pages/player.html
+                        const response = await fetch('isInstalled.mpd', { method: 'HEAD', redirect: 'follow' });
+                        if (response.redirected && response.url.endsWith('/pages/player.html')) {
+                            const regex = /^(.*\/)pages\/player\.html$/i;
+                            const result = regex.exec(response.url);
+                            this.#extensionUrl = result[1];
+                            this.#isInstalled = true;
+                            return;
+                        }
+                    } catch (error) {}
+
+                    try {
+                        // Verificación para Chromium / Chrome / Brave / Edge
+                        const response = await fetch('chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/play-on.png', { method: 'HEAD' });
+                        if (response.ok && response.status === 200) {
+                            this.#extensionUrl = 'chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/';
+                            this.#isInstalled = true;
+                            return;
+                        }
+                    } catch (error) {}
+
+                    // Fallback para Chromium usando Image
+                    await new Promise(resolve => {
+                        const img = new Image();
+                        img.onload = () => {
+                            this.#extensionUrl = 'chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/';
+                            this.#isInstalled = true;
+                            resolve();
+                        };
+                        img.onerror = () => resolve();
+                        img.src = 'chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/play-on.png';
+                    });
+                }
+
+                #isInitialized() {
+                    if (!this.#initialized) {
+                        console.warn("VideoPlayer class not initialized! Use first: const videoplayer = await VideoPlayer.init();");
+                    }
+                    return this.#initialized;
+                }
+
+                isInstalled() {
+                    return this.#isInitialized() && this.#isInstalled;
+                }
+
+                getDirectPlayer() {
+                    if (!this.#isInitialized() || !this.#isInstalled) {
+                        console.warn("VideoPlayer extension is not installed! Check isInstalled() first.");
+                        return false;
+                    }
+                    return this.#extensionUrl + 'pages/player.html';
+                }
+
+                getIPTVPlayer() {
+                    if (!this.#isInitialized() || !this.#isInstalled) {
+                        console.warn("VideoPlayer extension is not installed! Check isInstalled() first.");
+                        return false;
+                    }
+                    return this.#extensionUrl + 'iptv/player.html';
+                }
+            }
+            window.VideoPlayer = VideoPlayer;
+        }
+
+        // Adaptar enlace de instalación e instrucciones según el navegador (Firefox vs Chromium)
+        const isFirefox = /firefox|fxios/i.test(navigator.userAgent);
+        const installBtn = document.getElementById("btn-install");
+        const installDesc = document.getElementById("install-desc");
+        if (isFirefox) {
+            if (installBtn) installBtn.href = "https://addons.mozilla.org/firefox/addon/videoplayer-mpd-m3u8-iptv-epg/";
+            if (installDesc) installDesc.textContent = "Descarga el reproductor desde Firefox Add-ons.";
+        } else {
+            if (installDesc) installDesc.textContent = "Descarga el reproductor desde Chrome Web Store o Brave.";
+        }
+
+        function getParameterByName(name) {
+            name = name.replace(/[\[]/, "\\[").replace(/[\]]/, "\\]");
+            var regex = new RegExp("[\\?&]" + name + "=([^&#]*)"),
+            results = regex.exec(location.search);
+            return results === null ? "" : decodeURIComponent(results[1].replace(/\+/g, " "));
+        }
+
+        var getURL = getParameterByName('get');
+        var getIMG = getParameterByName('img');
+        var getKEY = getParameterByName('key');
+        var getKEY2 = getParameterByName('key2');
+        if (getURL == "") {alert('Vuelve a la página anterior');}
+
+        
+            var number = 6;
+            var ck = "ImZlNWFiY2I2OWNlNmZlNmQ3MzUyNzUzMTcwNDYyNDFjIjoiOTE3NTY2YzE2NGFkYWNiYTkwZDAzNjRmMzE4MDhiZDgi";
+        // Función para verificar si es Windows o Linux
+        function isWindowsPC() {
+            const userAgent = navigator.userAgent.toLowerCase();
+            return (/windows|linux/.test(userAgent)) &&
+                   !(/mobile|tablet|iphone|ipod|android/.test(userAgent));
+        }
+        
+        // Función para mostrar el mensaje de dispositivo no compatible
+        function showUnsupportedDeviceMessage() {
+            const unsupportedMessage = document.createElement('div');
+        
+            unsupportedMessage.classList.add('alert-card');
+        
+            unsupportedMessage.innerHTML = `
+                <i class='bx bx-error-circle boxicon'></i>
+                <h2>Dispositivo no compatible</h2>
+                <p>Este contenido es compatible solo con PC. Por favor, usa un PC para visualizarlo, o selecciona otra opción.</p>
+            `;
+        
+            document.body.appendChild(unsupportedMessage);
+        }
+        
+        // Verificar dispositivo
+        if (!isWindowsPC()) {
+        
+            showUnsupportedDeviceMessage();
+        
+        } else {
+        
+            iniciarPlayer();
+        
+        }
+        
+        async function cargarOrigen() {
+        
+            // Cache de la pestaña
+            const cacheBase = sessionStorage.getItem('srv_base');
+        
+            if (cacheBase) {
+        
+                return {
+                    base: cacheBase
+                };
+        
+            }
+        
+            // Métodos: chromecast redirect, luego cdn
+            const dominios = ['chromecast', 'cdn'];
+        
+            const TOKEN_REGEX = /(https:\/\/.+?)(?=\/live)/;
+        
+            for (const dominio of dominios) {
+        
+                try {
+        
+                    const r = await fetch(
+                        `https://${dominio}.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd`,
+                        { signal: AbortSignal.timeout(5000) }
+                    );
+        
+                    if (r.redirected) {
+        
+                        const match = r.url.match(TOKEN_REGEX);
+        
+                        if (match) {
+        
+                            const resultado = {
+                                base: match[0]
+                            };
+        
+                            sessionStorage.removeItem('srv_host');
+                            sessionStorage.removeItem('srv_key');
+                            sessionStorage.setItem('srv_base', resultado.base);
+        
+                            console.info('[origen] OK:', resultado.base);
+        
+                            return resultado;
+        
+                        }
+        
+                    }
+        
+                    console.warn(`[origen] ${dominio}: sin redirect con token`);
+        
+                } catch (e) {
+        
+                    console.warn(`[origen] ${dominio} falló:`, e.message || e);
+        
+                }
+        
+            }
+        
+            console.error('No se encontró token');
+            return null;
+        
+        }
+        
+        async function iniciarPlayer() {
+        
+            const origen = await cargarOrigen();
+        
+            if (!origen) {
+        
+                console.error('No se pudo obtener el token');
+        
+                return;
+        
+            }
+        
+            //console.log('ORIGEN:', origen.base);
+        
+            const canal = atob(getURL);
+
+            const mpdBase = `${origen.base}/live/c6eds/${canal}/SA_Live_dash_enc/${canal}.mpd`;
+            
+            //console.log('MPD:', mpdBase);
+            
+            
+        
+            // Verificar que exista la MPD con HEAD; si falla, probar la variante full
+            let mpd = mpdBase;
+        
+            try {
+        
+                const check = await fetch(mpdBase, { method: 'HEAD' });
+        
+                if (!check.ok) {
+        
+                    const alt =
+                        `${origen.base}/live/c${number}eds/${canal}/sa_dash_full_e_7CF9BB041AD89713AD8CF4CF/${canal}.mpd`;
+        
+                    const checkAlt = await fetch(alt, { method: 'HEAD' });
+        
+                    if (checkAlt.ok) {
+                        mpd = alt;
+                    } else {
+                        console.warn('Ambas variantes MPD dieron error, usando la original');
+                    }
+        
+                }
+        
+            } catch (error) {
+        
+                console.warn('Error verificando la MPD, usando la original:', error);
+        
+            }
+        
+            //console.log('MPD final:', mpd);
+        
+                // Verificar que exista la clearkey (provista por el backend)
+            if (!ck) {
+                alert('KeyId o Key no definidos.');
+                return;
+            }
+
+            const playerDiv = document.getElementById("player");
+            const alertaDiv = document.getElementById("alerta-extension");
+
+            try {
+                const vp = await VideoPlayer.init();
+
+                if (vp.isInstalled()) {
+                    const playerBase = vp.getDirectPlayer();
+                    const headersEncoded = 'eyJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5hcHAuZmxvdy5jb20uYXIiLCJyZWZlcmVyIjoiaHR0cHM6Ly9wb3J0YWwuYXBwLmZsb3cuY29tLmFyLyJ9';
+                    const extensionUrl = `${playerBase}#${mpd}?ck=${encodeURIComponent(ck)}&headers=${headersEncoded}`;
+
+                    playerDiv.classList.remove("hidden");
+                    playerDiv.innerHTML = `
+                        <iframe
+                            id="iframe"
+                            allow="encrypted-media *; autoplay"
+                            allowfullscreen
+                            src="${extensionUrl}">
+                        </iframe>
+                    `;
+                } else {
+                    alertaDiv.classList.remove("hidden");
+                }
+            } catch (err) {
+                console.error("Error al detectar la extensión:", err);
+                alertaDiv.classList.remove("hidden");
+            }
+        }
+    </script>
+</body>
+</html>
