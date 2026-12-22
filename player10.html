@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Player Unificado</title>
+    <link rel="stylesheet" href="https://boxicons.com/css/boxicons.min.css">
+    <script src="https://unpkg.com/videoplayer-extension@latest/index.min.js"></script>
+    <style>
+        /* Estilos idénticos a los anteriores para mantener la consistencia */
+        body { background-color: #000; color: #fff; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; }
+        .container { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        #player { position: relative; width: 100%; height: 100%; background: #000; }
+        #player iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+        .hidden { display: none; }
+        .alert-card { position: fixed; left: 15px; right: 15px; top: 50%; transform: translateY(-50%); background: #111827; color: #fff; padding: 25px 20px; border-radius: 18px; text-align: center; font-family: Arial, Helvetica, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.35); z-index: 9999; }
+        .alert-card .boxicon { font-size: 55px; color: #3b82f6; margin-bottom: 12px; display: block; }
+        .alert-card h2 { margin: 0 0 10px; font-size: 24px; }
+        .alert-card p { margin: 0; font-size: 15px; line-height: 1.5; color: #cbd5e1; }
+        #alerta-extension { max-width: 850px; margin: 15px auto; background: linear-gradient(145deg, #111827, #1e293b); border-radius: 22px; padding: 25px; color: #fff; box-shadow: 0 10px 35px rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.06); position: relative; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+        #alerta-extension::before { content: ''; position: absolute; width: 220px; height: 220px; background: #2563eb; border-radius: 50%; filter: blur(120px); top: -120px; right: -120px; opacity: .2; }
+        .top-area { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; position: relative; z-index: 2; }
+        .logo-box { width: 80px; height: 80px; min-width: 80px; background: #fff; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+        .logo-box img { width: 60%; }
+        .title-area h1 { margin: 8px 0; font-size: 28px; line-height: 1.1; }
+        .title-area p { margin: 0; color: #cbd5e1; font-size: 14px; }
+        .tag-live { display: inline-block; background: #2563eb; padding: 5px 12px; border-radius: 50px; font-size: 11px; font-weight: bold; letter-spacing: 1px; }
+        .content-info { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; position: relative; z-index: 2; }
+        .step-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 15px; display: flex; gap: 14px; align-items: flex-start; }
+        .step-number { width: 38px; height: 38px; min-width: 38px; border-radius: 50%; background: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; }
+        .step-card h3 { margin: 0 0 5px; font-size: 16px; }
+        .step-card p { margin: 0; color: #cbd5e1; font-size: 13px; line-height: 1.4; }
+        .bottom-area { display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; position: relative; z-index: 2; }
+        .install-btn { display: inline-block; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; text-decoration: none; padding: 14px 28px; border-radius: 50px; font-weight: bold; font-size: 14px; letter-spacing: .5px; transition: .3s; white-space: nowrap; }
+        .install-btn:hover { transform: translateY(-2px); }
+        .browser-image img { width: 270px; max-width: 100%; }
+        @media(max-width:700px) {
+            #alerta-extension { padding: 20px; }
+            .top-area { flex-direction: column; text-align: center; }
+            .content-info { grid-template-columns: 1fr; }
+            .title-area h1 { font-size: 23px; }
+            .bottom-area { flex-direction: column; }
+            .browser-image img { width: 140px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="player" class="hidden"></div>
+    <div id="alerta-extension" class="hidden alert">
+        <div class="top-area">
+            <div class="logo-box">
+                <img src="https://lh3.googleusercontent.com/CpjFFK0vJQElr4Xo1TAzovP8tCzedGN0h5uzSthqCaRQXlDvU6kIrIc4QTm1sPrxlD29NWLqfT_srE6MK5j7Iy9wkg=s60">
+            </div>
+            <div class="title-area">
+                <span class="tag-live">EXTENSIÓN NECESARIA</span>
+                <h1>Reproductor Multi-Señal</h1>
+                <p>Instala la extensión para comenzar la reproducción.</p>
+            </div>
+        </div>
+        <div class="content-info">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <div>
+                    <h3>Instalar extensión</h3>
+                    <p id="install-desc">Descarga el reproductor desde la tienda de tu navegador.</p>
+                </div>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <div>
+                    <h3>Recargar página</h3>
+                    <p>Una vez instalada la extensión, vuelve a cargar esta página.</p>
+                </div>
+            </div>
+        </div>
+        <div class="bottom-area">
+            <div class="buttons-area">
+                <a id="btn-install" target="_blank" class="install-btn" href="https://chromewebstore.google.com/detail/reproductor-mpdm3u8m3uepg/opmeopcambhfimffbomjgemehjkbbmji">INSTALAR EXTENSIÓN</a>
+            </div>
+            <div class="browser-image">
+                <img src="https://i.postimg.cc/gJqHRFDz/extension.png">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    // --- LÓGICA DE VIDEOPLAYER (Sin cambios) ---
+    if (typeof window.VideoPlayer === 'undefined') {
+        class VideoPlayer {
+            #initialized = false; #isInstalled = false; #extensionUrl = false;
+            constructor(init) { if (init === 'init') { this.#initialized = true; } else { console.warn("Use: const videoplayer = await VideoPlayer.init();"); } }
+            static getInstallUrl() {
+                const isFirefox = /firefox|fxios/i.test(navigator.userAgent);
+                return isFirefox ? 'https://addons.mozilla.org/firefox/addon/videoplayer-mpd-m3u8-iptv-epg/' : 'https://chromewebstore.google.com/detail/reproductor-mpdm3u8m3uepg/opmeopcambhfimffbomjgemehjkbbmji';
+            }
+            static async init() { const videoplayer = new VideoPlayer('init'); await videoplayer.checkExtension(); return videoplayer; }
+            async checkExtension() {
+                if (!this.#isInitialized()) return;
+                try {
+                    const response = await fetch('isInstalled.mpd', { method: 'HEAD', redirect: 'follow' });
+                    if (response.redirected && response.url.endsWith('/pages/player.html')) {
+                        const regex = /^(.*\/)pages\/player\.html$/i;
+                        const result = regex.exec(response.url);
+                        this.#extensionUrl = result[1]; this.#isInstalled = true; return;
+                    }
+                } catch (error) {}
+                try {
+                    const response = await fetch('chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/play-on.png', { method: 'HEAD' });
+                    if (response.ok && response.status === 200) { this.#extensionUrl = 'chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/'; this.#isInstalled = true; return; }
+                } catch (error) {}
+                await new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => { this.#extensionUrl = 'chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/'; this.#isInstalled = true; resolve(); };
+                    img.onerror = () => resolve();
+                    img.src = 'chrome-extension://opmeopcambhfimffbomjgemehjkbbmji/play-on.png';
+                });
+            }
+            #isInitialized() { if (!this.#initialized) { console.warn("VideoPlayer class not initialized!"); } return this.#initialized; }
+            isInstalled() { return this.#isInitialized() && this.#isInstalled; }
+            getDirectPlayer() { if (!this.#isInitialized() || !this.#isInstalled) return false; return this.#extensionUrl + 'pages/player.html'; }
+            getIPTVPlayer() { if (!this.#isInitialized() || !this.#isInstalled) return false; return this.#extensionUrl + 'iptv/player.html'; }
+        }
+        window.VideoPlayer = VideoPlayer;
+    }
+
+    const isFirefox = /firefox|fxios/i.test(navigator.userAgent);
+    const installBtn = document.getElementById("btn-install");
+    const installDesc = document.getElementById("install-desc");
+    if (isFirefox) {
+        if (installBtn) installBtn.href = "https://addons.mozilla.org/firefox/addon/videoplayer-mpd-m3u8-iptv-epg/";
+        if (installDesc) installDesc.textContent = "Descarga el reproductor desde Firefox Add-ons.";
+    } else {
+        if (installDesc) installDesc.textContent = "Descarga el reproductor desde Chrome Web Store o Brave.";
+    }
+
+    function getParameterByName(name) {
+        name = name.replace(/[\[]/, "\\[").replace(/[\]]/, "\\]");
+        var regex = new RegExp("[\\?&]" + name + "=([^&#]*)"), results = regex.exec(location.search);
+        return results === null ? "" : decodeURIComponent(results[1].replace(/\+/g, " "));
+    }
+
+    // --- CONFIGURACIÓN DINÁMICA ---
+    var getURL = getParameterByName('get');
+    
+    if (getURL === "") {
+        alert('Falta el parámetro del canal. Ejemplo: ?get=NombreCanalBase64');
+    } else {
+        let canalDecodificado = "";
+        try { canalDecodificado = atob(getURL); } catch (e) { alert('El parámetro del canal no es válido.'); }
+
+        // ==========================================================
+        // 📺 PEGA AQUÍ EL CONTENIDO DE 'lista_canales_js.txt'
+        // ==========================================================
+        
+        const canalesConfig = {
+            const canalesConfig = {
+    "26_TV_HD": {
+        number: 6,
+        ck: "IjUyZTU1YzMyOThmMmUwN2NiZmU1OWViNDhmZmRhOTQwIjoiMGZiNTkxNmExNDE4OGU1ZWVkNTZhZmIxMTBlODJhZjci"
+    },
+    "A3_Cine": {
+        number: 7,
+        ck: "IjVmZDIzZDc4Yjk0ZjVkZDdhNTAyMDU0N2JmMTY3M2QzIjoiMjllNGQxNmQyMDBkNGFjYTU0MzdkMTQ0Yjg1MzhlOTIi"
+    },
+    "A3_Series": {
+        number: 7,
+        ck: "IjZhYTUyODgwMDhhYjNiMWMwMWNjYjJmYzU1YmRkMTUxIjoiMGJlMDQ5NTI3Y2NiYzViZmFkYzQyZjc4NDVhNWQzNWUi"
+    },
+    "AEHD": {
+        number: 7,
+        ck: "IjQ2ZDRkZGE2M2VkZjIyMWRhZTg2YTMyYzZlMWM4ZmRiIjoiNDBkNjZjYjgwNmVjMWZhMGY1NjQ5ZDgwMGE0M2VjNDQi"
+    },
+    "AMC": {
+        number: 3,
+        ck: "IjMwZmZlN2EyNzc2NTM3ZThjZWM3MDIwZDc4MzUzNmY5IjoiN2I0ZjMyMzU3NmFjODVkODkzOGY1YmViYzI0NTEzMWMi"
+    },
+    "AMC_Series": {
+        number: 6,
+        ck: "ImVlZGU0ZDY4YjhmMDJkMjZmZTNmNTlkMjEyNWI1NmUyIjoiMmYwNjRlMWM0MmJkMmVjMTJiYzk4ZDAyZWI2MmYwNmUi"
+    },
+    "AXNHD": {
+        number: 7,
+        ck: "Ijk1YjljODg0YTk3NDQ3ZWNhYjQyM2QwNTRjYzQ5OWFhIjoiZjU3NDk5ZjE0MzJiYjcwZTljYjlhMGViZmJlZjJkYTQi"
+    },
+    "Adult_Swim": {
+        number: 3,
+        ck: "IjRlNjNlNmVjZGU0ZjljZDllNjgwMjFiNGM5YWYyZDIxIjoiNDM4ZTZkNDBlOTk1MjM2MmVlZjFjNjkwYzVmODQ1NWEi"
+    },
+    "America24": {
+        number: 7,
+        ck: "IjcxMTMzZWE4ZTE5NDEzMjNhMjFhY2I1MDkwYzVjNDY5IjoiZjQ2MTc4ZTQ3NTgxZDQxMDAwOGE1MDVlZWVkNzU5ZmUi"
+    },
+    "AmericaTV": {
+        number: 3,
+        ck: "IjNkN2FmYzQzZGFiOTQwZDY5OWI2MTQ2NmIyNDUzNjlmIjoiNzEyYjUxNjVmZjk5MDE1NmU2YzllNTgwYjBiNGRmNTki"
+    },
+    "AnimalPlanet": {
+        number: 7,
+        ck: "ImJkMzM5MWNmMGMzNTY5MmRiYWNhMTZiNzYxNjllMjExIjoiMGRkMzkyNGEwN2IwYTQwNTFmNmRiMWQ1N2U3NWE3MDAi"
+    },
+    "Antena_3": {
+        number: 6,
+        ck: "ImE5YTg5OGM3NTRjZGRiOWRhMjJmY2UzYWU5Y2Q5NjNhIjoiZjU4NTRkYTUyNDA0YjNlYWJiZmY0Y2RmMTQzOGNlZmYi"
+    },
+    "Argentinisima": {
+        number: 6,
+        ck: "IjdlOWMwZjA0NWEwOTQwYjk3MWQxMDY3ZWVjZjYyOWI3IjoiOTIzZjQ2NmEwMDhkMDc3YjIxYWMxM2VkZTIxNjAwYTUi"
+    },
+    "ArtearHD": {
+        number: 3,
+        ck: "IjRhYThlYzEwZjkyYjIxMmMwY2JhYWE4ZTA1OTFiNDY4IjoiMTc5ODVhZWFhYzMwZTYyZTZkYWQ0NWY0ZGY4NGNjMmMi"
+    },
+    "BBC_World_News": {
+        number: 6,
+        ck: "ImZlNWFiY2I2OWNlNmZlNmQ3MzUyNzUzMTcwNDYyNDFjIjoiOTE3NTY2YzE2NGFkYWNiYTkwZDAzNjRmMzE4MDhiZDgi"
+    },
+    "Boomerang": {
+        number: 7,
+        ck: "ImRiMGU5N2U5NjIwNWQ1NDU0NzFhYzk4MjQ0NGNmM2UzIjoiOTBiOGJmNmQxYzhjZjg3NjFmNzU0NzBmMTgyZTNkZDEi"
+    },
+    "BravoTV": {
+        number: 7,
+        ck: "ImQ2N2VhMzQzMGMwZGQwMTllODIwNTM1NzY1MjY4MTA5IjoiN2Q3YmYyZDFiNWY0YzdjOTcxMzhhMWI5Yjk4ZTA2NzUi"
+    },
+    "C5N": {
+        number: 7,
+        ck: "ImVmOThhZDNhNGE1YjlmNmVkYWU4ODVlOGJmNDUwZDNjIjoiODYxODczYzZjNjllYjY2ZGYwYWZjMzAzNGEwMmE3OTYi"
+    },
+    "C9N_C4": {
+        number: 5,
+        ck: "ImVkNmE0YzI1YmUzNjZhNjhiOTc1OGEyNDkwMGZkN2ZjIjoiZWQ1MjMzMTZiMzU0Y2Q1YjFiOTliM2Y5ZTZhOTlhZjUi"
+    },
+    "CM": {
+        number: 6,
+        ck: "ImViMGIyNWI4M2RmZTU3Njg1NmNhMzBmZjU1ZTZkZmQ2IjoiMzAzODBiMzRhNGRlNTNiYzBiM2VkY2Y5ZjJjNmFiZTIi"
+    },
+    "Canal10_URU": {
+        number: 4,
+        ck: "IjA1MjIzYzNhYWI1NGNjNTk0YzMyZDRmZTVhMTNiMzUyIjoiZDM5ZjM4MTM3NTYxMDA4NDk5MmE5NjdiMGMxYTRhMmEi"
+    },
+    "Canal12URU": {
+        number: 4,
+        ck: "ImIzNDA4MWNkYjljYjJmMTVjZWVjZmMxOGQ3Mjc0NDk0IjoiODhhMzQ3NmY1MTJjOWQ5NWI2MmVjZWExNTY2NWMzYTMi"
+    },
+    "Canal4_URU": {
+        number: 4,
+        ck: "ImQ2ZWY0M2FjM2MzOWUxMjliMDg1NGE0MjU2ZjdlODU0IjoiYjlhMGRkNjgyZTVmNzE4Y2MxY2M2OWNiOGM0OWQxNWEi"
+    },
+    "Canal7": {
+        number: 6,
+        ck: "IjU4OWY1YjZmNGFmZWMwYjMzNjJjZDZiZTJhYjFlYjM2IjoiNmQ2ODVmMzE1MTczMGNhNmE0YmU3NzY1YTQ2ZDMwYTUi"
+    },
+    "Canal9": {
+        number: 3,
+        ck: "IjNkZGY2MmJmNDRlNjhmMDZhNmFkYjgxMDE5OWRmNzEzIjoiMmFjZTE1YjRmZmJlNzA5NDBmZGYwNGNmOTdlMTE0ZTci"
+    },
+    "Canal_12_CBA": {
+        number: 6,
+        ck: "IjkwNDIyNjQwZDNlODQ2MTU5ZmE0NTBmODM4NzBlZDRhIjoiYWJiM2NkOTRhZWNlMWE0NjJkZjI1YThmMjEwODVjY2Ei"
+    },
+    "Canal_5_Rosario": {
+        number: 4,
+        ck: "IjE3YjNlYTViMDc5NzlmNzE5YzljMWYyOWM1NjZhMDRkIjoiYjdlZWU2NTIyYWQxYWJiY2VlMmMwOTZkNTVkMWMxNzUi"
+    },
+    "Canal_8_Tucuman": {
+        number: 7,
+        ck: "Ijc3NjBjYWEwNThiNTFiN2NjZTE1MWMwNTM5ZmE0YThmIjoiZWRkMDg2YzEwMTFlZDJjNTRjYmU4NjlkMGU4ZDkyODki"
+    },
+    "Canal_Rural": {
+        number: 6,
+        ck: "IjcyMzA4YjQ2NzM2OThkZjNjNDE0M2JlNTQxMGM4MmQ0IjoiMzVmMzhjOWZiMDQ2NjQ1NzJlZTZjMGE5YzUzYTIzODgi"
+    },
+    "Canal_de_la_ciudad": {
+        number: 6,
+        ck: "Ijg3MDBlNWM2YTM1MjhmMzhmODc4YTE3MjBhYjhhNWQ0IjoiZGQ0ZDY5NjIyY2Q5MmRmZTQyOTIyOTkyNWM2YTBhNzUi"
+    },
+    "Canal_de_las_estrellas": {
+        number: 6,
+        ck: "ImRlNTAyOTk4OGRmNWJiNjgyOTg2ZGY0ZmI1ZWQzZTcwIjoiMDE3MGZjNTJhOGRjMTM2MDU1ZTBjZmQwYTc3ZDU3NjEi"
+    },
+    "CartoonNetwork": {
+        number: 3,
+        ck: "ImU3N2ViNGVmOGRjN2FkODE5MWRjNzFkMDRmOGZjM2IzIjoiYjRmOTM5OGE5MjYxZDExZmNkNjAxOGFjZmZhYjk0ZDEi"
+    },
+    "CinecanalHD": {
+        number: 3,
+        ck: "Ijk4YjMxYTBhMTI1ZDgxZWY0YzljYWYxNjgzZjU1NDQ0IjoiN2VjM2RmMDc3MWZlODZjOWY0MDU3NjVjZTlmYjUyMDQi"
+    },
+    "Cinemax": {
+        number: 6,
+        ck: "ImZkODRkYjE4Mzg2NjkxNmIxNTM2NmI0ODUyZTY4ZGE4IjoiMTIwMWIxZjBlZDI5OWE0NmRkZmZhYmI1Yzg1NTM3OTMi"
+    },
+    "ComedyCentral": {
+        number: 7,
+        ck: "Ijc5N2ViOTdkMTFiN2VlMzFlN2RhNDU2MjQ4NDY0ODc5IjoiOTNhNTRlMjNkNmZiNWU3ZDA1NDIwYTI3OTkyMzk4OGMi"
+    },
+    "CronicaTV": {
+        number: 7,
+        ck: "IjMzZGVkMzdmZWZhYTZjM2Q2ODc4ZTBkNTU1ZGZhZmZkIjoiOWUwMjRjMTBhZjIwZjI0MGExZWEzNWI5NGQxNDdmMjgi"
+    },
+    "Diputados_TV": {
+        number: 6,
+        ck: "IjgzNDA0YTFhNjNiYWQ4YTFkMjFhYWJmODlmNjQzNmNjIjoiYjRjZTUzNGMzNDkxMWU3MDNmZmM3ODA2NTNiYjJhNzgi"
+    },
+    "DiscoveryHD": {
+        number: 3,
+        ck: "ImY1NWFlYzc3NWQ5MmNlYTQxZWEwZjgwYjg2MTU0OTVhIjoiODkyN2YzMjY5MzFjNmE1YWYzOGQwY2Q3Y2Q3NDQzMzgi"
+    },
+    "DiscoveryHomeHealthHD": {
+        number: 3,
+        ck: "IjZlMmJjMmIzYzk0NjRjNDA3YWY2ZDA1NTliYjVlMWVhIjoiNDNlYzVlNjk4YjZmNjBhMGY0MWQ2MDQ5MDlhMjUxODYi"
+    },
+    "DiscoveryTurbo": {
+        number: 7,
+        ck: "IjBmNTVlY2M2NDg2YmNhZTlmZDNmNTMyNzFmYzE2YWQ4IjoiZWViN2RmNTk2OWZjNThiNTc3MWYyZjNiYzc1MDJhZDUi"
+    },
+    "Discovery_Kids": {
+        number: 6,
+        ck: "IjBhMmM4NDZhZDkwZWI2NWM2OTdiMzFlMWIwNzI4YjUzIjoiOWNjNjkwN2E5NWZlMGM0MjQxYTcxMDNmMjU2NTBmNjQi"
+    },
+    "Discovery_Science": {
+        number: 6,
+        ck: "ImM5ZmNkOTcwOWIzODA1OGNhMmM5MGI4M2U4MWJjMDM5IjoiZmI3MzZlNjVjMmE3MjQ4OTg3ZTU4YTJhN2U2ZDQ5YTYi"
+    },
+    "Discovery_World_HD": {
+        number: 6,
+        ck: "IjMxZTRiOGFiOTliNWE3YmQ3ODEyODM0NzAxODI1ZGQ5IjoiZmU5ZTZlOGMyMmIwZDMzYmFhYWU4OTViOWQwMzE3YWEi"
+    },
+    "DisneyJr": {
+        number: 7,
+        ck: "IjYzMjQyOWNkOTk2M2E3NmY5MDk1MTE0NWRhNGIyMmU2IjoiYmNjODUyNzkzY2YzZjg1YTFlMGFjZDA1MDk4NTNlNDci"
+    },
+    "Dreamworks": {
+        number: 7,
+        ck: "IjM5MGZlNWFiM2M5MjIyOWJmNzA0MmNhMGVlYzY5OWE4IjoiMzNhMGI4NDk4ODlmNjc4YzYwMTU2MDkzZGMwN2E1Y2Ei"
+    },
+    "Dsports2_UY": {
+        number: 7,
+        ck: "ImRmNDEzNjVjYmU2NTAzM2Y0ZTU3ZjRiN2JhZmFmYmYzIjoiNjJjMTFmNzViNjgzNmUxZGVmZTQ4MGQ4YTk3NzUzMjAi"
+    },
+    "Dsports_Plus_UY": {
+        number: 7,
+        ck: "ImZjNTFiNThlNjY0YjYxMDY2MzMyOTA3OTcyMmQ5OGIzIjoiM2E0NDRkMjhkMTUzMTM2NjViMzA1YmI5OWMwZTRjODIi"
+    },
+    "Dsports_UY": {
+        number: 7,
+        ck: "Ijk3NjhkNjM0ZWZkMzEzOTM4NmI5MDc0MDVlMGE3MGNjIjoiZjAyYzYxZTU5NTJhMzA3OWY2MjllMmY3MDViMDJjYzYi"
+    },
+    "ESPN2HD": {
+        number: 3,
+        ck: "ImQwNzlmZmEzNzU3ZTgzMzU2MTFmYzQ4YmU2YmE0N2ZmIjoiMDUwNTlkMWNiMjFiNjcwOGE1NWU5YzI2ZmIzOGUyZjMi"
+    },
+    "ESPN2_Arg": {
+        number: 6,
+        ck: "ImU2ZWFiNTNjZjhlYTk2MmI5OTljNTljMjk4NTk2YTY1IjoiMTBjMTAzYWU3NmY5OTYyMGQ2NmZhNzVmMmMwMzMwMmEi"
+    },
+    "ESPN2_UY": {
+        number: 4,
+        ck: "IjBkODIwMTAwMTQ0NzcyZmVkOWYzOGI4MzY1MGZhN2UxIjoiZGVkOGNjNDdiMjliMGViMGIwYTg3ZGYyMmU3MjE4NDci"
+    },
+    "ESPN3": {
+        number: 3,
+        ck: "ImRlZWVkMGY0NGM2YjQ1ZTA2NGY0ZDUwNjQ0ODZlODIxIjoiYmY4OWNlZWI5MzU2NGRkYzYwM2JhNmFmZDhjOTI2NmEi"
+    },
+    "ESPN4": {
+        number: 7,
+        ck: "ImNmNjI2ZGUzY2FkZDliZmFmMGI4NWMwNmFhZmQyY2QwIjoiYmMyYWE3ZDllNjM1NGU0OTc5ZWU2MmIwZWM1NTk1YzUi"
+    },
+    "ESPN_UY": {
+        number: 4,
+        ck: "IjYzNjJlMWYzNmZjYjdlZTNjNDdkZWJkOTE0MDMzNmFkIjoiOWJhMWQ0NmM1YjljN2EzMTMwYTVkYWJiZjcxNTUxNzUi"
+    },
+    "E_Entertainment_Television": {
+        number: 6,
+        ck: "IjE5NGQ5NmU5YmQ5MDA5YjFlYWNjNTI5ZTMyNjA1NjBhIjoiYzM3YTUwZDY4NDhjZTZkM2RjY2UwYzE1ZDIyN2I5ZTAi"
+    },
+    "El_Garage": {
+        number: 6,
+        ck: "ImEzZWE5Y2JiMzRlN2Y0ZGJmNjE1NmE2OGY5MTNkNmQ3IjoiMWMwMGY0MzNjZTQ4MmUyYjg3NjZhNmEwMjA2MzQ5NDci"
+    },
+    "Encuentro": {
+        number: 6,
+        ck: "IjEzZTE2NmIyMGQ5OTcxM2E0MmU0MmJmZTkxYzczMzBiIjoiNDEzYTA2NjVkMjY2YmNjNzZhNzA2Y2NmY2UyYTI0MTAi"
+    },
+    "Eurochannel": {
+        number: 6,
+        ck: "Ijk1ZTdkMjBmYzA3YjM5ZmU5NTYwYmUxYTZiZTgzY2UxIjoiNDBlZjAwYWJkODg0ZGI2MTY2YjEwNWRhODg4NjI4NDki"
+    },
+    "Euronews": {
+        number: 6,
+        ck: "IjA0ZDM2ZjFlNmRmNDA2MWM0ODFkNTczNGJmMjY5YWFmIjoiNGQ1Njc5MTgxMzljNmNhNmU5YTA3ZThjZDAxMTFhMmUi"
+    },
+    "Europa_Europa": {
+        number: 6,
+        ck: "IjhiZDQ1OWE5MTQ0MDU3YjAyM2Y5OTNlNTRlMjc3NzVlIjoiMDJhODgyNDZlMWRjODJkMmFlYTAyZDEzMWYzMzEyZTIi"
+    },
+    "Eventos1HD": {
+        number: 3,
+        ck: "ImZkYjk5NjM1MmE0NWIzMzliODZmM2ViMzM2YWYzNmM2IjoiMjFiODU0M2MxM2IyYjg3ZTBlMDk3NjAyYTcxZjNmOTEi"
+    },
+    "Eventos_2_HD": {
+        number: 6,
+        ck: "IjAyYzVmNDZkZWM0YzNmZWFkZGU2ZjViMGIwYzZlOWI2IjoiODkxODZmOGMyNTBmODI5MWI0MjExYWMxYjJiZGMxMDMi"
+    },
+    "Eventos_HD_Uy": {
+        number: 7,
+        ck: "IjQ4ZDBlMzRjODc5N2M1YzJhNzQyZDI2MzBhOGZiOTc1IjoiZmI1ZDEyYjlkOGZlYmU4MzZlNTY3MGFiZDAwM2RkY2Ei"
+    },
+    "FOXHD": {
+        number: 3,
+        ck: "ImZjMTQxOTBhY2M4NzJlMjA0ZjM5NzNjNzViNjQzOWYyIjoiMzRjZjEzODk5ZGIyNDhhN2FhMmMxZGViMjg4ZDc1ZWYi"
+    },
+    "FXHD": {
+        number: 3,
+        ck: "Ijc4YTE3MjU4YmU1Y2E3MmVjM2JjMzYyYWViOTc2ODE2IjoiMzFjMTg4MzYxZjY0MzFjZjRkZmI1YzE3Njg3MGI0ZTki"
+    },
+    "Film_Arts": {
+        number: 6,
+        ck: "IjQ0Y2VkMGY4ZDM5ODI3MzU2NDkwZGZkYjI2NGQ5YTBiIjoiYWYwMjIzMzVmYWJjZDNlMmRmOTE2YjJiNTNhZTM2ODUi"
+    },
+    "Flow_Music_1": {
+        number: 7,
+        ck: "ImYzNGNkNzcwOWYwOTNkMjNkNGRiMDA5MTA3ZDk2ODYyIjoiZDhhODI5MTM4ZDk3MGI0NWU4NjdjOTczM2EzMWIyZjAi"
+    },
+    "Flow_Music_2": {
+        number: 7,
+        ck: "IjU5NmI1OTk1ODBiMzlhZTJmM2M0MTNmN2VhZTM2OTAyIjoiMmQ3ZTNkNWQzMWY2ODY5MGZkODc3YTExMWY4NGU4ZTMi"
+    },
+    "Flow_Music_3": {
+        number: 7,
+        ck: "ImUwNzhiMTVlZDc3MGVjNzFmODAzYzBlY2M0M2RlMDMzIjoiNzAxMGJjY2RhNTQ0Zjc0ZDFiNDI1YzRjZWJkMDgyZDQi"
+    },
+    "Food_Network": {
+        number: 6,
+        ck: "Ijk0ZDNlZjA2ODk4OGFmYmU3NDc4Nzg2N2YzZjUwNWM1IjoiNjI2NGI2M2EzMzU0OGY0NjMyN2NlODI0MTI3ODQxYmEi"
+    },
+    "FoxSports2_UY": {
+        number: 7,
+        ck: "ImZkYWM5YjQ1ZjE5OTU5Yjg0OGY0OThjOGVmZTE1ZDEyIjoiYzJhNmU3YWNhYmMzNzBlZjc5MmZmYWNjNWUyNjEwYTki"
+    },
+    "FoxSports3_UY": {
+        number: 7,
+        ck: "ImZkYWM5YjQ1ZjE5OTU5Yjg0OGY0OThjOGVmZTE1ZDEyIjoiYzJhNmU3YWNhYmMzNzBlZjc5MmZmYWNjNWUyNjEwYTki"
+    },
+    "Fox_Sports_Premiun_HD": {
+        number: 7,
+        ck: "ImM1MDI4OTJlMDM3YTlmMzQ4MjcxNDdiMmIyNGU0MmNmIjoiMjUzMWJkMzRiZWM2YzBlOGZhNGUwN2FlZGIyNjFhZGUi"
+    },
+    "GEN_TV": {
+        number: 7,
+        ck: "IjA3NDM3YzhkZTRlMGRhMmZiZmFlODEzNzY0N2ZiZWQ1IjoiMjk5M2ExZTIwODZmYWRhMDgzYThhMmVkZDBlY2M1NmIi"
+    },
+    "Glitz": {
+        number: 6,
+        ck: "ImY4MTJlZjgxZDZjZTQyNWE4ZGI0MDEyYTFlZjhiMGMxIjoiNWMyYjk3OTFiMTA3NDcyN2ViMzQ5NTg4ZTMyYmRjMGEi"
+    },
+    "Golden": {
+        number: 6,
+        ck: "ImY2Y2Q3ODRlNWI1MzIwODI2MWRkODFhMzQ1OTA4NDAwIjoiYjEyNWZkNzdkN2Q4ODc1MmRjMDQ1ZTU3ZWRjZjk5NDMi"
+    },
+    "HBOHD": {
+        number: 4,
+        ck: "ImIwNTljZGJmYzc4N2EzMmY1N2ZiY2I2ZTUyZGJjMGEwIjoiNTA2NDhkNzgwNjYyNGViOGQ1M2ZiMmFlY2M4YjFhZjEi"
+    },
+    "HBO_2": {
+        number: 6,
+        ck: "IjkxYmQ2ZjgyOWQwNjQ5OGMyMWUyMTJhY2YxYzVmYTA3IjoiMTQ4YTM1ODI4NDY4OWU0MGIyMjA3NGMyNDRjNTM1ZGEi"
+    },
+    "HBO_Extreme": {
+        number: 6,
+        ck: "ImIxYzUxOGM0ODU5YjFlYWMxYWM0MDlkZDdhNzEyMTU1IjoiZDlhZTI5ZDYzNmUxNDA3NGRhMTAzNjA3NjVlZTRjYjUi"
+    },
+    "HBO_Family": {
+        number: 6,
+        ck: "Ijk3NjhmNDIzZTUxMjFkZWQyMzYzN2Y1NDI0NTUwNmEyIjoiYWJkMjhkY2U4M2M4MmQyNmQ1OTUzYjQxNmRiMGU1MmEi"
+    },
+    "HBO_Mundi": {
+        number: 6,
+        ck: "IjU2ZmMxNDU0OTIxMDk1OTBkODJjZjhmNjBjNTVkNGY1IjoiYzcxMzI0MTU3OTQzNmUwZDVmZTI0ODBiNmViN2IxZmQi"
+    },
+    "HBO_POP": {
+        number: 7,
+        ck: "Ijc4MmJlNmFhMDVlMmU1M2YxZjA3NjlhYzIxMzM1OTc1IjoiYmM1NGVmZTI0ZWJjNjEyN2RlZTI2NDcwNGNkZDU0M2Ii"
+    },
+    "HBO_Plus": {
+        number: 6,
+        ck: "ImMxYzc4MDY0N2E5OGQ0NmMzZTU4NjdjZjIwNGQxMjlhIjoiMDA2ZDQ0ZjAyYmU1NWMyOGYzNGI5MTA2ZDc5YTgyYTki"
+    },
+    "HBO_Signature": {
+        number: 6,
+        ck: "IjQ5MThkM2JmMzk5YTIzN2U4ZWUwNjVlYjNlYmY3MzI3IjoiNzQ3MTc5Mjk2YWUzNzBlOWI4NzQ2YTA5OTA0YjUzODUi"
+    },
+    "HTV": {
+        number: 6,
+        ck: "IjNkMjllZTdhNjdmZjA0MTU2YzZjYjU2YjkwY2I1ZDBlIjoiOTUxMzljNTQyMTU3NDI0N2NlZDNkMGExMGQzYmJlMTIi"
+    },
+    "HistoryHD": {
+        number: 7,
+        ck: "ImIxMGU0OGViMGM5OTQwMDE1ZTI4ZGZlNzYzN2I0OGZhIjoiNGRmMjUyZjk1ZGU3MDkyM2I3MzZmM2Y2NTk4MjFjYjci"
+    },
+    "History_2": {
+        number: 6,
+        ck: "IjZlMDhlYTg1Y2RiZjVkM2QyMDg5ZDVlOWE1MzQ5ZDhjIjoiY2NkYjEzZDZkNDc3NzU4OTQ0NTJhMDYyOWM5ODZiNjci"
+    },
+    "Hola_TV": {
+        number: 7,
+        ck: "IjRkYjk5OTRkMjU3OGY0YTVmOTBkYmFiODJiMDMwNWQzIjoiNjhhNDhkNDU1NzY5MGQ1NGVlODJiNjc1OTc5OTM0OTEi"
+    },
+    "ID": {
+        number: 7,
+        ck: "IjJhNjA5NDg4MWExNDg2ZGM4YTNlZmU2YmU5ZjIyMDE3IjoiZGRiODYxM2E1YTc0OWE5M2Q5YmJjNDQ1NTkyOThkZTAi"
+    },
+    "INCAA_Tv": {
+        number: 6,
+        ck: "IjdhMTFhMzhiNzhmMmE0NDM4MGJmMzk1NGIxNjkwNjZlIjoiNGU4NGU3M2EyZGRmY2E4YzhmNDczMDIzMDMzZTA2NDki"
+    },
+    "ISAT": {
+        number: 6,
+        ck: "ImRiNzY0MTY0OTM0YTQ4NzQ5YTdhMDFiZDAxNTY5NGYzIjoiNTEyZjNjODg2OWFmNDVlNmU1ZGQxNTI1YjZhNzc4Njci"
+    },
+    "Investigacion_Periodistica": {
+        number: 7,
+        ck: "IjcyM2Q4ZDkxOGQ2MWNlZTFmNzA4ZWM4NDliNjQ5OGEyIjoiYjRiNDhjZmNjYzFjZGRjYzczYmM3YTdkZjQ2Y2I1MzEi"
+    },
+    "KZO": {
+        number: 6,
+        ck: "IjcxYzkzNzQ1NjZiMGI1NTE3MDgzYmM5MjMxNzU5NjlhIjoiNjI5MjkxMTQ0NWFlNzA0ZjM5MDY2OWVjNWQ3ZmFhNyI="
+    },
+    "LA_TELE_C4": {
+        number: 4,
+        ck: "IjUxYmNiZjFmMWY4M2YzMGU5MWExZjFiNmZmOTE1NWVlIjoiYzFmYjM1YzM5YTczNTNiZjk0OTM3OTkwODZkODg3YWMi"
+    },
+    "La_Nacion": {
+        number: 7,
+        ck: "IjM1NjE5NDVhMTVhODg2MDNhZWUyMGVhMTVjNjA1ZDZjIjoiN2ExNjc2YmI2Y2M2Y2JiMzI4ZjQxNjI2ZDgwODQ1OTQi"
+    },
+    "Lifetime": {
+        number: 6,
+        ck: "ImMwZTJkNTY1MDU1MTUyM2VlOTRkYjVkYzFhOGExM2Q0IjoiZDU1NWYyNWIzNWQ4ZjMyY2Y5ZWZhYjI4YzI0Y2ExYmEi"
+    },
+    "MTV00": {
+        number: 7,
+        ck: "IjFmMGMwOWVkOWU1ODQxY2Y4NjdiYTZlYjNjZGZkNjFkIjoiODAyYzg5YzZiYWU2YTI0NWFhYWZjZjQwYzE5ODZmYzEi"
+    },
+    "MTV_HD": {
+        number: 6,
+        ck: "ImJiYjI5NTZjZjU5NjNmYjFhZTI0Mzk5OGFkMjcyMmYyIjoiMjdmMWY3ZWYwN2FiZTU5ZDU0YmUyYmNlNGM5YTFiYzIi"
+    },
+    "MTV_Hits": {
+        number: 6,
+        ck: "IjYxMDA4ZGZjODY3NTQ0Y2Q4NzJkZTk5YjFmMmI4MmNmIjoiNzE2NDQ5NzU2MzE2YjkxYzU0ODAzYWFhMjJhMmZiZjAi"
+    },
+    "Magazine": {
+        number: 3,
+        ck: "IjM2YmM1MmVhNjg4MzFkYmJlYzZhOTUyOWJjODFhOWU4IjoiMzk4NTg4MTcyMzVhZDBjMTU2NDBkYmRlNTZmODdkNzgi"
+    },
+    "Metro": {
+        number: 6,
+        ck: "IjMwMDQwYjZjN2I3MjNhZWUyNTFjMGRjM2M0ZjRkODRjIjoiYzhkNjBhNjFkMmQ5ZDJhY2Q0MDQwYTIxZGE0ZDIyMDMi"
+    },
+    "NBA_TV": {
+        number: 6,
+        ck: "IjFhOWRlZDUyYmI2YjRhOTVjZWFmMDIyNWY2ZWM5NTBkIjoiOTZkZGZjZjI3OGE1MTAzZjNhNDUzNWVmY2IzY2FkYTIi"
+    },
+    "NOTICIAS_PY_C4": {
+        number: 4,
+        ck: "ImFlMWIzYmM1YTY4ZGExZWQ4YTQ3YjM1YWZkMTNlMzEwIjoiMjY3MTBhYWQ1YzdlYmVhZjNkNjE1ZGIyNzAzNTUzODEi"
+    },
+    "NatGeoHD": {
+        number: 3,
+        ck: "IjczNzM1YzE3NDA0NjRjOTljY2EzZmZiNDUwYzE1ODExIjoiYjkyNDFkMDgzYzkwMmZhNjE1ZTRmNzgwMDgxYWU5MjYi"
+    },
+    "Net_TV": {
+        number: 6,
+        ck: "IjQyODAzZmQ4YzJjZmY4M2JmY2EwZTY0OTMxYzQyZDJiIjoiNzI4Y2FhZTI5NGU4NjRiNjZhYWJlNzUzYzcyZGYwNWUi"
+    },
+    "Nick_Jr": {
+        number: 6,
+        ck: "IjhlMWZiMmI1OWI5ZDgzYzExNDY2Y2I1NGIzMTkyOGUyIjoiM2JmMTllOGQ4OTU2ZGFjYTkxZGFmZmI3NDZmMDhiYjEi"
+    },
+    "Nickelodeon": {
+        number: 3,
+        ck: "Ijg5YTZiZTMyYTM3MjI1NTQ3NWMwM2Q5MTBiZTFlYWU4IjoiNDQ0NmFjOTg3MjA0NTcwYmJlYmI4ZWU1YTQ5NDU5MDMi"
+    },
+    "PAKA_PAKA": {
+        number: 6,
+        ck: "ImU5YzQyMWE3ZjIwNWNhMDhlNjJlYmUzY2E0MGUzNDMzIjoiNjVmYTE5N2RjMmY0NzI3MzljMWQ4NGZjYjVmODgwY2Yi"
+    },
+    "PARAVISION_C4": {
+        number: 4,
+        ck: "IjRmZGJjYTExZWEyNDBkZGM0OTMwNzFlNDQzMGZiMmU2IjoiNmRlOGE0Y2E1OTQ0YjU1N2FlYmIzMmUxYmE1ZjA2OWEi"
+    },
+    "Paraguay_TV": {
+        number: 7,
+        ck: "IjAxZGQyODg3ZWQzNDViYzc2NDJkYWJkYjQ4ZDAzZDAxIjoiNTRlNjg2Njc5NDlmNWI1NjlmZjBmY2Q0MzRmNGQyNDMi"
+    },
+    "Paramount": {
+        number: 7,
+        ck: "ImI4NWI3MTBlY2ZmM2UzOGYzMWZjOGUyNDliMWMxY2VmIjoiYTE1NDRjMTkzZGRlNmY4ODU4YzkzNThlZTY5YTYwYTci"
+    },
+    "Playboy": {
+        number: 6,
+        ck: "IjZhMGViZWRmOWI4NDNlY2FhNjE1ZWVlZTUwOGUyMmVmIjoiMjUzMDFkMWRmY2ZmZjQ0MTk3M2U2N2FhYzRlYjBkNzIi"
+    },
+    "Quiero_HD": {
+        number: 6,
+        ck: "ImI2NTBmODM0MmNiNTY0NDI2ZDY4MzA0NDExYmJmZThiIjoiOTFjNjU5ZGYxZjc2Y2NjNTRjY2Q4NjU1MTc4MjRlMzQi"
+    },
+    "RAI": {
+        number: 6,
+        ck: "ImMxYTMxNzI3N2FlNjliYzVhZjMxOThkMDgwOGQ1NzA2IjoiODNkMjExYjExNGQyOWY3M2ZjN2M4NjY3MGZlNTVkMGMi"
+    },
+    "RPC_C4": {
+        number: 4,
+        ck: "ImE1YTlkNzVjZGU0MDI0YzNmMDQ3OWYzMmIyMjllZWJjIjoiM2Y1YzM3OWJlNmVlOWM1NjhiZjgxY2E3M2YzZTkxNDQi"
+    },
+    "SNT_C4": {
+        number: 4,
+        ck: "ImU4NmRiNmEzNjJhYTQ4MDZkYzdhMGZhMzExNTVmZmYyIjoiMWEyNThkMjBlNmU0NTY0OTE5NTIzODBhYmIzZWVkMTci"
+    },
+    "SUR_TV_C4": {
+        number: 4,
+        ck: "IjY0YjVjMzUyNzVmNDI4OGUyYTA1Zjc3MDJkY2IwMzZiIjoiZGVkNjg4N2NjYWQ1N2VhN2ZmOTk0OWQwYzZmNGFjMWIi"
+    },
+    "Sextreme": {
+        number: 6,
+        ck: "IjMzNzc4YjQxOWU3M2RmYThjZGMzMTk1ZmYxYmZjMmM4IjoiMTEyM2QyOGE0Yjk1ODYyZmFkYzE4Mjg5NTdlNDhlOTMi"
+    },
+    "SonyHD": {
+        number: 7,
+        ck: "ImMwZWExZDNjZWM1ZmI3M2M2N2IwNzQ2M2JmNDkwYzQwIjoiYjUzZjA1NmRlYjA2MjI3N2QxYjIwMWE2MDg2ZTk4ZjYi"
+    },
+    "Space": {
+        number: 3,
+        ck: "IjMyNjg0YjY3NTQzOWQxMjdhNWFiMWUwN2IyYTU3MjQyIjoiZTE2OWY2MjVkZjQ3NWQ2ZDFjMDE0Y2NhMWE1MmEyNTEi"
+    },
+    "Studio_Universal": {
+        number: 6,
+        ck: "ImRiZTVkOWNlMDE3NDAwNzZmZGM5NWNiYzAyNTNiOWVlIjoiZDhhOGVmNDM0YmZmYWU4MGU0NWUyMDNmNmY3ZjQ5ODgi"
+    },
+    "Sun_Channel": {
+        number: 6,
+        ck: "Ijk5Nzc3NmU1NDU0ZWQyYzIwZDFjZjgyY2YxMWU3OWI0IjoiNDAzNTU5YWY4NmU3YjhiNTc4ZjE5MjA1ZjljZGM2ZjAi"
+    },
+    "SyFy": {
+        number: 6,
+        ck: "IjljZDk5Y2JiNDY2YzQyZTViMzNlN2EyZWY3ZTJjN2RmIjoiMThkOWZhY2NkYWYyZDE1ODA3ZDBhM2Y3MTNlOGIyYTQi"
+    },
+    "TBS": {
+        number: 6,
+        ck: "IjMzNWQxMmQwZDQ1MTU1NDhmN2YyNWJkZTllZWYxYjY3IjoiNTlhNDEwZGE0ZjA0NjcyOTkwZjUxMTJlZWE0ZGNkZmIi"
+    },
+    "TCM": {
+        number: 6,
+        ck: "ImQ0MGVhYjM2ZGZmNzQxNDk4NGM2ZjUxYjcxNzRiZTBjIjoiZWJiMjU5YTdmNzZiZTc3OWY4ZGQ3ZDY4ZjU1ZTAwOTgi"
+    },
+    "TELEFUTURO_C4": {
+        number: 4,
+        ck: "ImVkMmU5YTEyZThhZTUxODE5MmMzNzFiNmVlODY3NDRiIjoiN2VhYTI0YWM2ZTIzZmQ3YmUyZDQ4MDA1ZDkxNmVlYjQi"
+    },
+    "TLC": {
+        number: 6,
+        ck: "IjI3MThmZDllYTM0OTJhNDc3YmQ5MWM1MWQzNDgxODVkIjoiOTc5ZDU0ZTQ2N2VmY2FjN2I1ZWExOGQ1MGY3NGVlMDgi"
+    },
+    "TNTSeries": {
+        number: 3,
+        ck: "IjYxM2EzZGMyNWIxZDNlZDQxODZlMmEzOTlhYzdmMDgxIjoiN2I1Y2YxY2Y3YWVkYTQ0NjM1OWJiY2QyM2I1NzcxYjYi"
+    },
+    "TNT_HD_Arg": {
+        number: 3,
+        ck: "IjYxZDk4NzNlMWYyODFjZDAyMjNhY2NlNzczY2MwOGIwIjoiM2RkYTBkODllY2UzN2MyNDRlZDhjYjdlOTAxNTM1NTUi"
+    },
+    "TNT_Sports_HD": {
+        number: 6,
+        ck: "IjlmYjU2MzAxYmM3Njg3YmFmMGIxYTYxZGVmOWEwMDdhIjoiOTQ3ZDIyOTRiYTY3MjU2ODI3ZThlOTdmMjY3ZTcxZTAi"
+    },
+    "TV5_Monde": {
+        number: 6,
+        ck: "ImQzNDc0MzRkMzZjNDY1NGZkZDkyODVmNWQ0MzlkMTE5IjoiNDUzZWU0YmM1MWE5NTU3ZTAxNTU0ZTEzNDQ5ZDc3ZWUi"
+    },
+    "TV_Espana": {
+        number: 6,
+        ck: "ImU4NDRiMjUyNDlhNzQ0N2M5ZTZjZTM4MjEwNTlkYjhkIjoiZGU0NTlhNTUyNDY4YmUyNDYwMTIzMzU5MzNjYTlmM2Yi"
+    },
+    "TelefeHD": {
+        number: 6,
+        ck: "IjY5ZDA4YWQ3OTUwOTJmYzU5ZGJkZmIxOTQ0MjRkZDkyIjoiYTczOTQ4YjQ0ZTkyOTJlZWRlNTBjMGM2NTQzMDE4NjAi"
+    },
+    "Telefe_Neuquen": {
+        number: 4,
+        ck: "IjU1ODI4YjcyOGI4YWZmZTZkMWQ1N2QwNTAwMjU2NDVkIjoiOGFjMTFlZDZkMGNjYWVhYzNmODIxODQxOWY2NWJiOTQi"
+    },
+    "Telefe_Salta": {
+        number: 4,
+        ck: "IjZjN2E1ZGUzOTJmODc0MzA4ZTRkZDhmMjgzN2YxMTE1IjoiOWNjZjllYzY5MjJjNDAzZDY3ZDBkZjc5NTI1NDc1ODEi"
+    },
+    "Telemax": {
+        number: 6,
+        ck: "ImJkZGM1NWJiM2EyZDM0MjMyODFkYzEwOTEwN2Q4NTFkIjoiOTA3OGEzZTQ4Mzg5YWZjZjYzYTQ1N2MwNTY1ZTUyNjMi"
+    },
+    "Telemundo_HD": {
+        number: 7,
+        ck: "IjhmMTc4MDQ5N2EzMTFlYjVlMzhlYTAzMDg1ODg4YzQ3IjoiMGRiZGViYzhkNTMzNmM5NzBhYzhjOTA0ZTliY2QwMzQi"
+    },
+    "Telesur": {
+        number: 6,
+        ck: "ImYxN2JlNDI0NWE3Y2I4ZTJhYjI2MjE3ZGE5ZWFmNGM3IjoiYTU2OGQ1Yjg4NDVkNTcxM2I0Y2ZkZWZlNmNlMmU1NDUi"
+    },
+    "Theater_HD": {
+        number: 6,
+        ck: "ImU3NmUwZGQ5NWYyMTg3NzcwYTZmYTlmNzJkNzYwMGY1IjoiYmNhYjMwZGFkNTUyMjhmY2QwYTg5YTUzNGI3YjRmMDQi"
+    },
+    "TodoNoticias": {
+        number: 7,
+        ck: "Ijc3NWQ0MTEzZDc2YmVhYzgyMzFlOTJlZDczMmUyN2Q2IjoiMDg1NGE1NmJlNjU1YmZhOTA1NWVmMGU0OTgwZjQ2NzQi"
+    },
+    "Tooncast": {
+        number: 6,
+        ck: "IjFiOWYwYmRiODdlNDU5Y2M5YTAyZjE2YTU4ZmIxZThhIjoiZTExMmU3MWYxYjk5MWQ2MWRkMjY3MTllMmRlOTAzYjYi"
+    },
+    "TruTV": {
+        number: 7,
+        ck: "IjdkMGNlY2ZmZTljMjk3MzQzNDNjZjk5ODM5NzhjMWExIjoiZjg2YjVhYzA1ZjJhMjYyNmI2YzYxYmQ0ZTEzMzQ0ZDgi"
+    },
+    "Tv_Chile": {
+        number: 6,
+        ck: "ImM1ZDBkNzZlMjQ4NDQyMzU5ODhmOTI2NTYxOWU1ZmVjIjoiNDQ2YjcxYTZkZWI4MDZjNmYxMjllMjVkZTk5OWQwN2Mi"
+    },
+    "TyCSport": {
+        number: 7,
+        ck: "IjBiMWU2ODI1MzUwZmExYmMwMDMyZjhmMzYyODdlMDA2IjoiMTFmYzU0MGE0NTM5ZDE4ZjkxY2Q0MDNhNWVkNDIyODQi"
+    },
+    "USA_Network": {
+        number: 7,
+        ck: "IjI3ZTIyM2FiMDdiNThjMmM5NjhlNzMwNGMxNGNkNzVlIjoiNmRjNGM5NjQwZjI3Nzc4ZGEyMTE2ODljODIxYWRlY2Qi"
+    },
+    "Universal_Channel_HD": {
+        number: 6,
+        ck: "ImUwYmI3ZGI3MGRlZWU2YmU5Yjg4MWE1YmQxYWY2NDUzIjoiODhjNzJmODYyNmE5ZDdhOWNhMjIyZmVkNjJlMWU2YWYi"
+    },
+    "Universal_Cinema": {
+        number: 6,
+        ck: "IjZjMmJhMmEzOTFjMmVkYzVhMjk5MDg0MWM1YzMwNjM2IjoiODkyMDYxYjg3ZjA3YzZkODE2ZjIzNGExMzI4YzM0MjAi"
+    },
+    "Universal_Comedy": {
+        number: 6,
+        ck: "IjFiNTE3YWU3ZDdmOTkyMTlmNTZkZDRhODRlMTViODFjIjoiMzM5YzRlNjY4NTQ3ZDgzYzM1YzMyZTk3YTBhMTQ1M2Ui"
+    },
+    "Universal_Premiere": {
+        number: 6,
+        ck: "IjkwOWViNzU4OTMwNWNkMDBlMWI2ODI3ZmFkZDc0NDExIjoiNDNhOWU1NTcwMTM2OTQzNGRmNDg5MjI0MGQ5NzQxYzIi"
+    },
+    "Universal_Reality": {
+        number: 6,
+        ck: "IjhlYmI5NTM1ZDdhMTlhMjg3NmExZDE1MGZlNjEzYzg4IjoiYzFhZDYwOWE5ODMxZjU2MTI2ZjNjNzZmZmJjNGNhMDQi"
+    },
+    "Venus": {
+        number: 6,
+        ck: "IjI2NTA5N2IxYWUzOThjMjQ2ZjVjYmVmNDFkM2I0NzQzIjoiMTQ2OGJmMjQ3NWVlZjIwMDQ2MGQ0NWViOGMyMDc4OGYi"
+    },
+    "Volver": {
+        number: 6,
+        ck: "IjI3N2RmMWNiZTJiYzg2ZDU1NTc4MGQ1OWViN2YyNzQwIjoiMzA2Y2IwMjc0YWNkNTdiZjcwYzdlYWZjNjQzZWJiNGQi"
+    },
+    "WOBI": {
+        number: 6,
+        ck: "ImYyZTQ0YTcxOTk0N2ViZmUzN2RlNTI3YTlkNmRmNzFlIjoiMDI5YmRkZWIwODkwOWRkNjZhODAyNzZmYzMzOGQ2OTIi"
+    },
+    "WarnerHD": {
+        number: 7,
+        ck: "IjA3Y2VmMDJhNDE2NTE2NDJjYzM1OTQ2YzFiMGZiYzQ5IjoiYmU1NzM0MmM3Y2Y2ZTcwYWE4NTFjMGQxMDc0ZDExYzAi"
+    },
+    "universal_Crime": {
+        number: 6,
+        ck: "ImQ4YTIxNDJiNjZkNTRiNTgxNjU5NzNlMTM3YmVmNGYwIjoiZjMwOTAwYmVhYjczN2QwZjM5YjU0M2U1ODM0NGJhMmYi"
+    }
+};
+        };
+
+        // ==========================================================
+        // FIN DE LA ZONA DE PEGADO
+        // ==========================================================
+
+        const config = canalesConfig[canalDecodificado];
+
+        if (!config) {
+            document.body.innerHTML = `
+                <div class="alert-card">
+                    <i class='bx bx-error-circle boxicon'></i>
+                    <h2>Canal no encontrado</h2>
+                    <p>El canal "<strong>${canalDecodificado}</strong>" no está configurado en este reproductor o el nombre no coincide.</p>
+                    <p style="font-size:12px; margin-top:10px; color:#64748b;">Nombre buscado: ${canalDecodificado}</p>
+                </div>
+            `;
+        } else {
+            var number = config.number;
+            var ck = config.ck;
+
+            function isWindowsPC() {
+                const userAgent = navigator.userAgent.toLowerCase();
+                return (/windows|linux/.test(userAgent)) && !(/mobile|tablet|iphone|ipod|android/.test(userAgent));
+            }
+            
+            function showUnsupportedDeviceMessage() {
+                const unsupportedMessage = document.createElement('div');
+                unsupportedMessage.classList.add('alert-card');
+                unsupportedMessage.innerHTML = `<i class='bx bx-error-circle boxicon'></i><h2>Dispositivo no compatible</h2><p>Este contenido es compatible solo con PC.</p>`;
+                document.body.appendChild(unsupportedMessage);
+            }
+            
+            async function cargarOrigen() {
+                const cacheBase = sessionStorage.getItem('srv_base');
+                if (cacheBase) return { base: cacheBase };
+                
+                const dominios = ['chromecast', 'cdn'];
+                const TOKEN_REGEX = /(https:\/\/.+?)(?=\/live)/;
+                
+                for (const dominio of dominios) {
+                    try {
+                        // Usamos TelefeHD como referencia para obtener el token base, ya que suele ser común
+                        const r = await fetch(`https://${dominio}.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd`, { signal: AbortSignal.timeout(5000) });
+                        if (r.redirected) {
+                            const match = r.url.match(TOKEN_REGEX);
+                            if (match) {
+                                const resultado = { base: match[0] };
+                                sessionStorage.setItem('srv_base', resultado.base);
+                                console.info('[origen] OK:', resultado.base);
+                                return resultado;
+                            }
+                        }
+                    } catch (e) { console.warn(`[origen] ${dominio} falló`); }
+                }
+                return null;
+            }
+            
+            async function iniciarPlayer() {
+                const origen = await cargarOrigen();
+                if (!origen) { console.error('No se pudo obtener el token'); return; }
+                
+                // Construcción dinámica de la URL basada en el número del canal
+                const mpdBase = `${origen.base}/live/c${number}eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`;
+                let mpd = mpdBase;
+                
+                try {
+                    const check = await fetch(mpdBase, { method: 'HEAD' });
+                    if (!check.ok) {
+                        const alt = `${origen.base}/live/c${number}eds/${canalDecodificado}/sa_dash_full_e_7CF9BB041AD89713AD8CF4CF/${canalDecodificado}.mpd`;
+                        const checkAlt = await fetch(alt, { method: 'HEAD' });
+                        if (checkAlt.ok) mpd = alt;
+                    }
+                } catch (error) { console.warn('Error verificando MPD', error); }
+                
+                if (!ck) { alert('Key no definida'); return; }
+
+                const playerDiv = document.getElementById("player");
+                const alertaDiv = document.getElementById("alerta-extension");
+
+                try {
+                    const vp = await VideoPlayer.init();
+                    if (vp.isInstalled()) {
+                        const playerBase = vp.getDirectPlayer();
+                        const headersEncoded = 'eyJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5hcHAuZmxvdy5jb20uYXIiLCJyZWZlcmVyIjoiaHR0cHM6Ly9wb3J0YWwuYXBwLmZsb3cuY29tLmFyLyJ9';
+                        const extensionUrl = `${playerBase}#${mpd}?ck=${encodeURIComponent(ck)}&headers=${headersEncoded}`;
+
+                        playerDiv.classList.remove("hidden");
+                        playerDiv.innerHTML = `<iframe id="iframe" allow="encrypted-media *; autoplay" allowfullscreen src="${extensionUrl}"></iframe>`;
+                    } else {
+                        alertaDiv.classList.remove("hidden");
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alertaDiv.classList.remove("hidden");
+                }
+            }
+
+            if (!isWindowsPC()) {
+                showUnsupportedDeviceMessage();
+            } else {
+                iniciarPlayer();
+            }
+        }
+    }
+</script>
+</body>
+</html>
