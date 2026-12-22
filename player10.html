@@ -347,22 +347,44 @@
                 const cacheBase = sessionStorage.getItem('srv_base');
                 if (cacheBase) return { base: cacheBase };
                 
-                const dominios = ['chromecast', 'cdn'];
                 const TOKEN_REGEX = /(https:\/\/.+?)(?=\/live)/;
+                const targetUrl = 'https://cdn.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd';
                 
-                for (const dominio of dominios) {
-                    try {
-                        const r = await fetch(`https://${dominio}.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd`, { signal: AbortSignal.timeout(5000) });
-                        if (r.redirected) {
-                            const match = r.url.match(TOKEN_REGEX);
-                            if (match) {
-                                const resultado = { base: match[0] };
-                                sessionStorage.setItem('srv_base', resultado.base);
-                                return resultado;
-                            }
-                        }
-                    } catch (e) { console.warn(`[origen] ${dominio} falló`); }
+                // Método 1: Usar corsproxy.io para evitar bloqueo CORS en Vercel
+                try {
+                    const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+                    const r = await fetch(proxyUrl, { method: 'HEAD', redirect: 'follow' });
+                    
+                    // A veces el proxy devuelve la respuesta directa, otras veces sigue la redirección original
+                    let finalUrl = r.url;
+                    if (r.redirected) {
+                        finalUrl = r.url;
+                    }
+                    
+                    const match = finalUrl.match(TOKEN_REGEX);
+                    if (match) {
+                        const resultado = { base: match[0] };
+                        sessionStorage.setItem('srv_base', resultado.base);
+                        console.info('[origen] OK vía Proxy:', resultado.base);
+                        return resultado;
+                    }
+                } catch (e) { 
+                    console.warn('[origen] Proxy falló:', e); 
                 }
+
+                // Método 2: Intento directo (por si el usuario tiene extensiones que desbloquean CORS)
+                try {
+                    const r = await fetch(targetUrl, { method: 'HEAD', redirect: 'follow' });
+                    if (r.redirected) {
+                        const match = r.url.match(TOKEN_REGEX);
+                        if (match) {
+                            const resultado = { base: match[0] };
+                            sessionStorage.setItem('srv_base', resultado.base);
+                            return resultado;
+                        }
+                    }
+                } catch (e) { console.warn('[origen] Directo falló'); }
+
                 return null;
             }
             
@@ -370,7 +392,7 @@
                 try {
                     const origen = await cargarOrigen();
                     if (!origen) { 
-                        showDebug('ERROR: No se pudo obtener el token de origen. Verifica tu conexión o intenta recargar.'); 
+                        showDebug('ERROR: No se pudo obtener el token de origen. Posible bloqueo CORS o error de red.'); 
                         return; 
                     }
                     
