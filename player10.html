@@ -6,7 +6,6 @@
     <link rel="stylesheet" href="https://boxicons.com/css/boxicons.min.css">
     <script src="https://unpkg.com/videoplayer-extension@latest/index.min.js"></script>
     <style>
-        /* Estilos idénticos a los anteriores para mantener la consistencia */
         body { background-color: #000; color: #fff; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; }
         .container { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; flex-direction: column; }
         #player { position: relative; width: 100%; height: 100%; background: #000; }
@@ -85,7 +84,7 @@
 </div>
 
 <script type="text/javascript">
-    // --- LÓGICA DE VIDEOPLAYER (Sin cambios) ---
+    // --- LÓGICA DE VIDEOPLAYER ---
     if (typeof window.VideoPlayer === 'undefined') {
         class VideoPlayer {
             #initialized = false; #isInstalled = false; #extensionUrl = false;
@@ -150,11 +149,10 @@
         try { canalDecodificado = atob(getURL); } catch (e) { alert('El parámetro del canal no es válido.'); }
 
         // ==========================================================
-        // 📺 PEGA AQUÍ EL CONTENIDO DE 'lista_canales_js.txt'
+        // 📺 BASE DE DATOS DE CANALES
         // ==========================================================
         
         const canalesConfig = {
-            const canalesConfig = {
     "26_TV_HD": {
         number: 6,
         ck: "IjUyZTU1YzMyOThmMmUwN2NiZmU1OWViNDhmZmRhOTQwIjoiMGZiNTkxNmExNDE4OGU1ZWVkNTZhZmIxMTBlODJhZjci"
@@ -776,7 +774,6 @@
         ck: "ImQ4YTIxNDJiNjZkNTRiNTgxNjU5NzNlMTM3YmVmNGYwIjoiZjMwOTAwYmVhYjczN2QwZjM5YjU0M2U1ODM0NGJhMmYi"
     }
 };
-        };
 
         // ==========================================================
         // FIN DE LA ZONA DE PEGADO
@@ -818,7 +815,6 @@
                 
                 for (const dominio of dominios) {
                     try {
-                        // Usamos TelefeHD como referencia para obtener el token base, ya que suele ser común
                         const r = await fetch(`https://${dominio}.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd`, { signal: AbortSignal.timeout(5000) });
                         if (r.redirected) {
                             const match = r.url.match(TOKEN_REGEX);
@@ -838,7 +834,6 @@
                 const origen = await cargarOrigen();
                 if (!origen) { console.error('No se pudo obtener el token'); return; }
                 
-                // Construcción dinámica de la URL basada en el número del canal
                 const mpdBase = `${origen.base}/live/c${number}eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`;
                 let mpd = mpdBase;
                 
