@@ -33,13 +33,12 @@
         .install-btn:hover { transform: translateY(-2px); }
         .browser-image img { width: 270px; max-width: 100%; }
         
-        /* Estilo para mensajes de error de debug */
         #debug-msg {
             position: fixed; bottom: 10px; left: 10px; 
-            background: rgba(255, 0, 0, 0.8); color: white; 
-            padding: 10px; border-radius: 5px; font-size: 12px; 
+            background: rgba(255, 0, 0, 0.9); color: white; 
+            padding: 15px; border-radius: 5px; font-size: 13px; 
             z-index: 10000; max-width: 90%; word-break: break-all;
-            display: none;
+            display: none; font-family: monospace;
         }
 
         @media(max-width:700px) {
@@ -93,16 +92,14 @@
     </div>
 </div>
 
-<!-- Mensaje de Debug Oculto -->
 <div id="debug-msg"></div>
 
 <script type="text/javascript">
-    // Función auxiliar para mostrar errores en pantalla
     function showDebug(msg) {
         const el = document.getElementById('debug-msg');
         el.style.display = 'block';
-        el.innerText = "ERROR: " + msg;
-        console.error(msg);
+        el.innerText = msg;
+        console.log(msg);
     }
 
     // --- LÓGICA DE VIDEOPLAYER ---
@@ -160,18 +157,13 @@
         return results === null ? "" : decodeURIComponent(results[1].replace(/\+/g, " "));
     }
 
-    // --- CONFIGURACIÓN DINÁMICA ---
     var getURL = getParameterByName('get');
     
     if (getURL === "") {
         showDebug('Falta el parámetro ?get= en la URL');
     } else {
         let canalDecodificado = "";
-        try { 
-            canalDecodificado = atob(getURL); 
-        } catch (e) { 
-            showDebug('El parámetro Base64 no es válido.'); 
-        }
+        try { canalDecodificado = atob(getURL); } catch (e) { showDebug('Error decodificando Base64'); }
 
         const canalesConfig = {
     "26_TV_HD": { number: 6, ck: "IjUyZTU1YzMyOThmMmUwN2NiZmU1OWViNDhmZmRhOTQwIjoiMGZiNTkxNmExNDE4OGU1ZWVkNTZhZmIxMTBlODJhZjci" },
@@ -334,13 +326,7 @@
         const config = canalesConfig[canalDecodificado];
 
         if (!config) {
-            document.body.innerHTML = `
-                <div class="alert-card">
-                    <i class='bx bx-error-circle boxicon'></i>
-                    <h2>Canal no encontrado</h2>
-                    <p>El canal "<strong>${canalDecodificado}</strong>" no está configurado.</p>
-                </div>
-            `;
+            document.body.innerHTML = `<div class="alert-card"><i class='bx bx-error-circle boxicon'></i><h2>Canal no encontrado</h2><p>Nombre buscado: ${canalDecodificado}</p></div>`;
         } else {
             var number = config.number;
             var ck = config.ck;
@@ -372,13 +358,10 @@
                             if (match) {
                                 const resultado = { base: match[0] };
                                 sessionStorage.setItem('srv_base', resultado.base);
-                                console.info('[origen] OK:', resultado.base);
                                 return resultado;
                             }
                         }
-                    } catch (e) { 
-                        console.warn(`[origen] ${dominio} falló`); 
-                    }
+                    } catch (e) { console.warn(`[origen] ${dominio} falló`); }
                 }
                 return null;
             }
@@ -387,23 +370,36 @@
                 try {
                     const origen = await cargarOrigen();
                     if (!origen) { 
-                        showDebug('No se pudo obtener el token de origen. Posible bloqueo CORS o error de red.'); 
+                        showDebug('ERROR: No se pudo obtener el token de origen. Verifica tu conexión o intenta recargar.'); 
                         return; 
                     }
                     
-                    const mpdBase = `${origen.base}/live/c${number}eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`;
-                    let mpd = mpdBase;
-                    
-                    try {
-                        const check = await fetch(mpdBase, { method: 'HEAD' });
-                        if (!check.ok) {
-                            const alt = `${origen.base}/live/c${number}eds/${canalDecodificado}/sa_dash_full_e_7CF9BB041AD89713AD8CF4CF/${canalDecodificado}.mpd`;
-                            const checkAlt = await fetch(alt, { method: 'HEAD' });
-                            if (checkAlt.ok) mpd = alt;
-                        }
-                    } catch (error) { console.warn('Error verificando MPD', error); }
-                    
-                    if (!ck) { showDebug('Key no definida'); return; }
+                    // Lista de posibles rutas para el manifiesto
+                    const posiblesRutas = [
+                        `${origen.base}/live/c${number}eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`,
+                        `${origen.base}/live/c6eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`,
+                        `${origen.base}/live/c7eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`,
+                        `${origen.base}/live/c3eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`
+                    ];
+
+                    let mpdFinal = null;
+
+                    // Probamos cada ruta hasta encontrar una que funcione (Status 200)
+                    for (const ruta of posiblesRutas) {
+                        try {
+                            const check = await fetch(ruta, { method: 'HEAD' });
+                            if (check.ok) {
+                                mpdFinal = ruta;
+                                console.log('[OK] Ruta encontrada:', ruta);
+                                break;
+                            }
+                        } catch (e) {}
+                    }
+
+                    if (!mpdFinal) {
+                        showDebug('ERROR: No se encontró el archivo MPD en ninguna de las rutas estándar.');
+                        return;
+                    }
 
                     const playerDiv = document.getElementById("player");
                     const alertaDiv = document.getElementById("alerta-extension");
@@ -412,7 +408,7 @@
                     if (vp.isInstalled()) {
                         const playerBase = vp.getDirectPlayer();
                         const headersEncoded = 'eyJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5hcHAuZmxvdy5jb20uYXIiLCJyZWZlcmVyIjoiaHR0cHM6Ly9wb3J0YWwuYXBwLmZsb3cuY29tLmFyLyJ9';
-                        const extensionUrl = `${playerBase}#${mpd}?ck=${encodeURIComponent(ck)}&headers=${headersEncoded}`;
+                        const extensionUrl = `${playerBase}#${mpdFinal}?ck=${encodeURIComponent(ck)}&headers=${headersEncoded}`;
 
                         playerDiv.classList.remove("hidden");
                         playerDiv.innerHTML = `<iframe id="iframe" allow="encrypted-media *; autoplay" allowfullscreen src="${extensionUrl}"></iframe>`;
@@ -420,8 +416,7 @@
                         alertaDiv.classList.remove("hidden");
                     }
                 } catch (err) {
-                    showDebug('Error crítico al iniciar: ' + err.message);
-                    console.error(err);
+                    showDebug('Error crítico: ' + err.message);
                 }
             }
 
