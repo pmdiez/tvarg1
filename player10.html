@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <title>Player Unificado</title>
     <link rel="stylesheet" href="https://boxicons.com/css/boxicons.min.css">
-    <!-- Cargamos la extensión, pero la engañaremos en el fetch -->
     <script src="https://unpkg.com/videoplayer-extension@latest/index.min.js"></script>
     <style>
         body { background-color: #000; color: #fff; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; }
@@ -16,7 +15,7 @@
         .alert-card .boxicon { font-size: 55px; color: #3b82f6; margin-bottom: 12px; display: block; }
         .alert-card h2 { margin: 0 0 10px; font-size: 24px; }
         .alert-card p { margin: 0; font-size: 15px; line-height: 1.5; color: #cbd5e1; }
-        #alerta-extension { max-width: 850px; margin: 15px auto; background: linear-gradient(145deg, #111827, #1e293b); border-radius: 22px; padding: 25px; color: #fff; box-shadow: 0 10px 35px rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.06); position: relative; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+        #alerta-extension { max-width: 850px; margin: 15px auto; background: linear-gradient(145deg, #111827, #1e293b); border-radius: 22px; padding: 25px; color: #fff; box-shadow:  0 10px 35px rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.06); position: relative; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
         #alerta-extension::before { content: ''; position: absolute; width: 220px; height: 220px; background: #2563eb; border-radius: 50%; filter: blur(120px); top: -120px; right: -120px; opacity: .2; }
         .top-area { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; position: relative; z-index: 2; }
         .logo-box { width: 80px; height: 80px; min-width: 80px; background: #fff; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
@@ -345,65 +344,58 @@
             }
             
             async function cargarOrigen() {
+                // 1. Verificar caché primero
                 const cacheBase = sessionStorage.getItem('srv_base');
                 if (cacheBase) return { base: cacheBase };
                 
                 const TOKEN_REGEX = /(https:\/\/.+?)(?=\/live)/;
-                const targetUrl = 'https://cdn.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd';
                 
-                // Cabeceras oficiales de Flow App
-                const flowHeaders = {
-                    'Origin': 'https://portal.app.flow.com.ar',
-                    'Referer': 'https://portal.app.flow.com.ar/',
-                    'User-Agent': navigator.userAgent,
-                    // ESTA ES LA CLAVE: Engañar a la extensión para que ignore esta petición
-                    'x-ignore-extension': 'true', 
-                    'x-request-type': 'background-fetch'
-                };
-
-                // Método 1: Intento directo con cabeceras de Flow + Anti-Extensión
-                try {
-                    const r = await fetch(targetUrl, { 
-                        method: 'HEAD', 
-                        redirect: 'follow',
-                        headers: flowHeaders
-                    });
-                    
-                    if (r.redirected || r.ok) {
-                        const match = r.url.match(TOKEN_REGEX);
-                        if (match) {
-                            const resultado = { base: match[0] };
-                            sessionStorage.setItem('srv_base', resultado.base);
-                            console.info('[origen] OK Directo:', resultado.base);
-                            return resultado;
-                        }
-                    }
-                } catch (e) { 
-                    console.warn('[origen] Directo falló:', e); 
-                }
-
-                // Método 2: Si falla, intentamos sin la cabecera x-ignore-extension por si el servidor la rechaza
-                try {
-                    const r = await fetch(targetUrl, { 
-                        method: 'HEAD', 
-                        redirect: 'follow',
-                        headers: {
+                // Usamos TelefeHD como "llave maestra" para obtener el token válido
+                // Probamos primero chromecast (suele dar redirección directa con token)
+                const dominios = ['chromecast', 'cdn'];
+                
+                for (const dominio of dominios) {
+                    try {
+                        const urlPrueba = `https://${dominio}.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd`;
+                        
+                        // Cabeceras para simular app oficial y evitar bloqueo inicial
+                        const headers = {
                             'Origin': 'https://portal.app.flow.com.ar',
-                            'Referer': 'https://portal.app.flow.com.ar/'
+                            'Referer': 'https://portal.app.flow.com.ar/',
+                            'User-Agent': navigator.userAgent
+                        };
+
+                        const r = await fetch(urlPrueba, { 
+                            method: 'HEAD', 
+                            redirect: 'follow',
+                            headers: headers
+                        });
+                        
+                        // Si hay redirección, extraemos el token de la URL destino
+                        if (r.redirected) {
+                            const match = r.url.match(TOKEN_REGEX);
+                            if (match) {
+                                const resultado = { base: match[0] };
+                                sessionStorage.setItem('srv_base', resultado.base);
+                                console.info(`[origen] OK vía ${dominio}:`, resultado.base);
+                                return resultado;
+                            }
                         }
-                    });
-                    
-                    if (r.redirected || r.ok) {
-                        const match = r.url.match(TOKEN_REGEX);
-                        if (match) {
-                            const resultado = { base: match[0] };
-                            sessionStorage.setItem('srv_base', resultado.base);
-                            console.info('[origen] OK Directo (Fallback):', resultado.base);
-                            return resultado;
+                        
+                        // Algunos endpoints devuelven 200 OK directo si ya tienes cookie/token válido
+                        if (r.ok && !r.redirected) {
+                             // Intentamos parsear la URL actual por si acaso
+                             const match = r.url.match(TOKEN_REGEX);
+                             if(match && r.url.includes('tok_')) {
+                                 const resultado = { base: match[0] };
+                                 sessionStorage.setItem('srv_base', resultado.base);
+                                 return resultado;
+                             }
                         }
+
+                    } catch (e) { 
+                        console.warn(`[origen] ${dominio} falló:`, e); 
                     }
-                } catch (e) { 
-                    console.warn('[origen] Fallback falló:', e); 
                 }
 
                 return null;
@@ -413,11 +405,11 @@
                 try {
                     const origen = await cargarOrigen();
                     if (!origen) { 
-                        showDebug('ERROR: No se pudo obtener el token de origen. Posible bloqueo CORS o error de red.'); 
+                        showDebug('ERROR: No se pudo obtener el token de origen (403). El servidor requiere autenticación válida.'); 
                         return; 
                     }
                     
-                    // Lista de posibles rutas para el manifiesto
+                    // Lista de posibles rutas para el manifiesto del canal solicitado
                     const posiblesRutas = [
                         `${origen.base}/live/c${number}eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`,
                         `${origen.base}/live/c6eds/${canalDecodificado}/SA_Live_dash_enc/${canalDecodificado}.mpd`,
@@ -427,13 +419,10 @@
 
                     let mpdFinal = null;
 
-                    // Probamos cada ruta hasta encontrar una que funcione (Status 200)
+                    // Verificamos cuál ruta existe realmente
                     for (const ruta of posiblesRutas) {
                         try {
-                            const check = await fetch(ruta, { 
-                                method: 'HEAD',
-                                headers: { 'x-ignore-extension': 'true' } // También protegemos esta petición
-                            });
+                            const check = await fetch(ruta, { method: 'HEAD' });
                             if (check.ok) {
                                 mpdFinal = ruta;
                                 console.log('[OK] Ruta encontrada:', ruta);
@@ -443,7 +432,7 @@
                     }
 
                     if (!mpdFinal) {
-                        showDebug('ERROR: No se encontró el archivo MPD en ninguna de las rutas estándar.');
+                        showDebug('ERROR: No se encontró el archivo MPD en ninguna ruta estándar para este canal.');
                         return;
                     }
 
