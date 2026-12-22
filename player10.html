@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>Player Unificado</title>
     <link rel="stylesheet" href="https://boxicons.com/css/boxicons.min.css">
+    <!-- Cargamos la extensión, pero la engañaremos en el fetch -->
     <script src="https://unpkg.com/videoplayer-extension@latest/index.min.js"></script>
     <style>
         body { background-color: #000; color: #fff; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; }
@@ -350,14 +351,17 @@
                 const TOKEN_REGEX = /(https:\/\/.+?)(?=\/live)/;
                 const targetUrl = 'https://cdn.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd';
                 
-                // Cabeceras oficiales de Flow App para evitar bloqueo por Referer
+                // Cabeceras oficiales de Flow App
                 const flowHeaders = {
                     'Origin': 'https://portal.app.flow.com.ar',
                     'Referer': 'https://portal.app.flow.com.ar/',
-                    'User-Agent': navigator.userAgent
+                    'User-Agent': navigator.userAgent,
+                    // ESTA ES LA CLAVE: Engañar a la extensión para que ignore esta petición
+                    'x-ignore-extension': 'true', 
+                    'x-request-type': 'background-fetch'
                 };
 
-                // Método 1: Intento directo con cabeceras de Flow
+                // Método 1: Intento directo con cabeceras de Flow + Anti-Extensión
                 try {
                     const r = await fetch(targetUrl, { 
                         method: 'HEAD', 
@@ -378,21 +382,28 @@
                     console.warn('[origen] Directo falló:', e); 
                 }
 
-                // Método 2: Usar corsproxy.io como respaldo si el directo falla por CORS
+                // Método 2: Si falla, intentamos sin la cabecera x-ignore-extension por si el servidor la rechaza
                 try {
-                    const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
-                    const r = await fetch(proxyUrl, { method: 'HEAD', redirect: 'follow' });
+                    const r = await fetch(targetUrl, { 
+                        method: 'HEAD', 
+                        redirect: 'follow',
+                        headers: {
+                            'Origin': 'https://portal.app.flow.com.ar',
+                            'Referer': 'https://portal.app.flow.com.ar/'
+                        }
+                    });
                     
-                    let finalUrl = r.url;
-                    const match = finalUrl.match(TOKEN_REGEX);
-                    if (match) {
-                        const resultado = { base: match[0] };
-                        sessionStorage.setItem('srv_base', resultado.base);
-                        console.info('[origen] OK vía Proxy:', resultado.base);
-                        return resultado;
+                    if (r.redirected || r.ok) {
+                        const match = r.url.match(TOKEN_REGEX);
+                        if (match) {
+                            const resultado = { base: match[0] };
+                            sessionStorage.setItem('srv_base', resultado.base);
+                            console.info('[origen] OK Directo (Fallback):', resultado.base);
+                            return resultado;
+                        }
                     }
                 } catch (e) { 
-                    console.warn('[origen] Proxy falló:', e); 
+                    console.warn('[origen] Fallback falló:', e); 
                 }
 
                 return null;
@@ -419,7 +430,10 @@
                     // Probamos cada ruta hasta encontrar una que funcione (Status 200)
                     for (const ruta of posiblesRutas) {
                         try {
-                            const check = await fetch(ruta, { method: 'HEAD' });
+                            const check = await fetch(ruta, { 
+                                method: 'HEAD',
+                                headers: { 'x-ignore-extension': 'true' } // También protegemos esta petición
+                            });
                             if (check.ok) {
                                 mpdFinal = ruta;
                                 console.log('[OK] Ruta encontrada:', ruta);
