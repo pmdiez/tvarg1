@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#000000">
-    <meta name="description" content="Reproductor Multi-Señal">
-    <title>Reproductor Multi-Señal</title>
+    <meta name="description" content="">
+    <title></title>
     <link rel="stylesheet" href="https://boxicons.com/css/boxicons.min.css">
     <script src="https://unpkg.com/videoplayer-extension@latest/index.min.js"></script>
     <style>
@@ -254,6 +254,32 @@ function isDesktopPC() {
     return desktopOS && !mobileDevice;
 }
 
+// Marquesina del canal activo en el título de la pestaña del navegador.
+// Solo modifica document.title; no interviene en la reproducción ni en la URL del stream.
+let tituloMarquesinaTimer = null;
+function iniciarMarquesinaTitulo(nombreCanal) {
+    if (tituloMarquesinaTimer !== null) {
+        clearInterval(tituloMarquesinaTimer);
+        tituloMarquesinaTimer = null;
+    }
+
+    const nombre = String(nombreCanal || '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!nombre) {
+        document.title = 'Reproductor Multi-Señal';
+        return;
+    }
+
+    const texto = `▶ ${nombre}   •   ▶ ${nombre}   •   `;
+    const ancho = 30;
+    let posicion = 0;
+    document.title = texto.slice(0, ancho);
+
+    tituloMarquesinaTimer = setInterval(() => {
+        document.title = (texto + texto).slice(posicion, posicion + ancho);
+        posicion = (posicion + 1) % texto.length;
+    }, 350);
+}
+
 // La caché de origen se gestiona dentro de cargarOrigen() con las claves originales.
 const getURL = getParameterByName('get');
 
@@ -435,6 +461,7 @@ if (!getURL) {
     } else if (!config) {
         showChannelError(canalDecodificado);
     } else {
+        iniciarMarquesinaTitulo(canalDecodificado);
         const number = config.number;
         const ck = config.ck;
 
