@@ -468,17 +468,17 @@ if (!getURL) {
 
             try {
                 const sourceUrl = `https://chromecast.cvattv.com.ar/live/c${number}eds/${encodeURIComponent(canalDecodificado)}/SA_Live_dash_cenc/${encodeURIComponent(canalDecodificado)}.mpd`;
-                const response = await fetch(sourceUrl, {
-                    method: 'GET',
-                    redirect: 'follow',
-                    cache: 'no-store'
-                });
-
-                if (!response.ok || !response.url) {
-                    console.error('La solicitud de origen respondió con estado HTTP:', response.status);
+                // Igual que en la versión original: el token se obtiene de la URL
+                // final de la redirección. No exigir response.ok, porque el servidor
+                // puede entregar la redirección útil aunque la respuesta MPD final
+                // no tenga un estado HTTP 2xx.
+                const response = await fetch(sourceUrl);
+                if (!response.url) {
+                    console.error('La petición no devolvió una URL final. Estado HTTP:', response.status);
                     return null;
                 }
 
+                console.info('Respuesta del origen:', response.status, response.type);
                 const destination = new URL(response.url);
                 if (destination.protocol !== 'https:') {
                     console.error('El origen respondió con un protocolo no permitido.');
