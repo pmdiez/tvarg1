@@ -461,41 +461,47 @@ if (!getURL) {
         const ck = config.ck;
 
         async function cargarOrigen() {
-            // La caché queda aislada por canal; no se reutiliza el token global antiguo.
-            const cacheKey = 'srv_origin_v2_' + canalDecodificado;
-            const cached = readSessionCache(cacheKey);
-            if (cached) return cached;
+            // Compatibilidad exacta con la caché que utilizaba el reproductor original.
+            // Es importante conservar estos nombres: el código original podía reutilizar
+            // un token de sesión ya obtenido anteriormente.
+            try {
+                const cacheHost = sessionStorage.getItem('srv_host');
+                const cacheKey = sessionStorage.getItem('srv_key');
+                if (cacheHost && cacheKey) {
+                    return { host: cacheHost, key: cacheKey };
+                }
+            } catch (error) {
+                console.warn('No se pudo leer la caché de sesión:', error);
+            }
 
             try {
-                const sourceUrl = `https://chromecast.cvattv.com.ar/live/c${number}eds/${encodeURIComponent(canalDecodificado)}/SA_Live_dash_cenc/${encodeURIComponent(canalDecodificado)}.mpd`;
-                // Igual que en la versión original: el token se obtiene de la URL
-                // final de la redirección. No exigir response.ok, porque el servidor
-                // puede entregar la redirección útil aunque la respuesta MPD final
-                // no tenga un estado HTTP 2xx.
-                const response = await fetch(sourceUrl);
-                if (!response.url) {
-                    console.error('La petición no devolvió una URL final. Estado HTTP:', response.status);
+                // Se restaura la petición y extracción del código inicial, sin
+                // codificar el nombre del canal ni agregar validaciones nuevas.
+                const r = await fetch(`https://chromecast.cvattv.com.ar/live/c${number}eds/${canalDecodificado}/SA_Live_dash_cenc/${canalDecodificado}.mpd`);
+                const destino = r.url;
+                const partes = destino.split('/');
+                const key = partes.find(x => x.startsWith('tok_'));
+
+                if (!key) {
+                    console.error('No se encontró token en la redirección');
                     return null;
                 }
 
-                console.info('Respuesta del origen:', response.status, response.type);
-                const destination = new URL(response.url);
-                if (destination.protocol !== 'https:') {
-                    console.error('El origen respondió con un protocolo no permitido.');
-                    return null;
+                const resultado = {
+                    host: new URL(destino).hostname,
+                    key: key
+                };
+
+                try {
+                    sessionStorage.setItem('srv_host', resultado.host);
+                    sessionStorage.setItem('srv_key', resultado.key);
+                } catch (error) {
+                    console.warn('No se pudo guardar la caché de sesión:', error);
                 }
 
-                const key = destination.pathname.split('/').find(part => part.startsWith('tok_'));
-                if (!key || key.length > 2048 || /[\\?#]/.test(key)) {
-                    console.error('No se encontró un token válido en la redirección.');
-                    return null;
-                }
-
-                const result = { host: destination.hostname, key };
-                writeSessionCache(cacheKey, result);
-                return result;
-            } catch (error) {
-                console.error('Error obteniendo origen:', error);
+                return resultado;
+            } catch (e) {
+                console.error('Error obteniendo origen:', e);
                 return null;
             }
         }
