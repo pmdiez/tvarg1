@@ -549,12 +549,12 @@ if (!getURL) {
                 }
 
                 // Se conservan exactamente las excepciones de ruta del código original.
-               // const cdnURL = [
-               //     'Q2FuYWxfZGVfbGFzX2VzdHJlbGxhcw==',
+                const cdnURL = [
+                 //   'Q2FuYWxfZGVfbGFzX2VzdHJlbGxhcw==',
                //     'RlhIRA==',
                  //   'VEJT',
                  //   'U29ueUhE'
-                //].includes(getURL) ? 'out/v1' : 'live/c' + number + 'eds';
+                ].includes(getURL) ? 'out/v1' : 'live/c' + number + 'eds';
 
                 const mpdFinal = `https://${origen.host}/${origen.key}/${cdnURL}/${encodeURIComponent(canalDecodificado)}/SA_Live_dash_enc/${encodeURIComponent(canalDecodificado)}.mpd`;
                 console.log('[OK] Origen MPD preparado.');
