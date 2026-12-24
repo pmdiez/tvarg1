@@ -456,6 +456,7 @@ if (!getURL) {
             "CNN_en_Espanol": { number: 6, ck: "ImM2M2Y2NTUwY2ZhMWRkODllNjA3ZTZkMTBlMGNkOGUxIjoiMzBlMjZjYzMyZDA5MGJkODZhZDFlMzUwZmVkNWNlNjgi" },
             "Fox_News": { number: 6, ck: "IjQ4OGVhMWRlZmIwODZiYmUxOTI3Y2JhMTY5ZGE3ZDVmIjoiY2UzNWI1NDI3NmVhZGRlZDdiOGQ0MzAxYjNmOWNjNjYi" },
             "Golf_Channel": { number: 6, ck: "ImZkZDMzNzI5NmU0M2U2OWFlZmVlMWJiYzRmMDRlNjYzIjoiZDk4ODMxNjdkNzg4MjdhMGVjMjRkYWU5OWUwM2EzZTIi" },
+            "Canal_de_las_estrellas": { number: 6, ck: "ImRlNTAyOTk4OGRmNWJiNjgyOTg2ZGY0ZmI1ZWQzZTcwIjoiMDE3MGZjNTJhOGRjMTM2MDU1ZTBjZmQwYTc3ZDU3NjEi" },
         };
 
     const config = canalesConfig[canalDecodificado];
@@ -548,12 +549,12 @@ if (!getURL) {
                 }
 
                 // Se conservan exactamente las excepciones de ruta del código original.
-                const cdnURL = [
-                    'Q2FuYWxfZGVfbGFzX2VzdHJlbGxhcw==',
-                    'RlhIRA==',
-                    'VEJT',
-                    'U29ueUhE'
-                ].includes(getURL) ? 'out/v1' : 'live/c' + number + 'eds';
+               // const cdnURL = [
+               //     'Q2FuYWxfZGVfbGFzX2VzdHJlbGxhcw==',
+               //     'RlhIRA==',
+                 //   'VEJT',
+                 //   'U29ueUhE'
+                //].includes(getURL) ? 'out/v1' : 'live/c' + number + 'eds';
 
                 const mpdFinal = `https://${origen.host}/${origen.key}/${cdnURL}/${encodeURIComponent(canalDecodificado)}/SA_Live_dash_enc/${encodeURIComponent(canalDecodificado)}.mpd`;
                 console.log('[OK] Origen MPD preparado.');
